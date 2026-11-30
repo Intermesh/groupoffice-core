@@ -28,20 +28,27 @@ body#goui {
 		background-color: var(--c-header-bg);
 		position:relative;
 
+		.goui-button {
+			//i.icon {
+			body:not(.dark) & {
+				color: white;
+			}
+			//}
+		}
+
 		.overlay {
 			background-color: var(--c-header-bg);
 
 			.goui-form-field .wrap {
 				background-color: rgba(255,255,255,0.1);
-				.goui-button {
-					i.icon {
-						color: white;
-					}
-				}
+
 			}
 			.goui-form-field input.control {
 				background-color: transparent;
-				color: white;
+
+				body:not(.dark) & {
+					color: white;
+				}
 
 				&::placeholder {
 					color: #dedede;
@@ -50,6 +57,8 @@ body#goui {
 			}
 		}
 	}
+
+
 
 	menu.goui-toolbar.header-right {
 		padding: 0 1.6rem 0 0;
@@ -65,15 +74,14 @@ body#goui {
 		}
 
 		hr {
-			color: white;
+			body:not(.dark) & {
+				color: white;
+			}
 			opacity: .7;
 			&:last-child {
 				display: none;
 			}
 		}
-
-
-
 
 		.pinned-item {
 			display: flex;
@@ -112,6 +120,9 @@ body#goui {
 			font-size: sp(15);
 			opacity: .6;
 			letter-spacing: .022em;
+			body:not(.dark) & {
+				color: white;
+			}
 		}
 
 		.active {
