@@ -28,10 +28,6 @@ body#goui {
 		background-color: var(--c-header-bg);
 		position:relative;
 
-		button.goui-button {
-			color: white;
-		}
-
 		.overlay {
 			background-color: var(--c-header-bg);
 
@@ -77,6 +73,8 @@ body#goui {
 		}
 
 
+
+
 		.pinned-item {
 			display: flex;
 			position: relative;
@@ -88,8 +86,9 @@ body#goui {
 
 			.menu {
 				position: absolute;
-				right: -0.4rem;
-				top: 0.4rem;
+				right: -1rem;
+				top: 0;
+				opacity: .5 !important;
 				display:none;
 				padding-right: 0;
 				padding-left: 0;
@@ -109,18 +108,30 @@ body#goui {
 		button.goui-button {
 			flex: 1;
 			padding: 1.1rem 1.1rem;
-			color: white;
 			font-weight: bold;
 			font-size: sp(15);
 			opacity: .6;
 			letter-spacing: .022em;
-
-
 		}
 
 		.active {
 			button.goui-button {
 				opacity: 1;
+				pointer-events: none;
+			}
+		}
+
+
+		@media only screen and ((max-width: $breakpointSmall)) {
+			.pinned-item {
+				&:not(.active) {
+					display: none;
+				}
+
+				button.goui-button.menu {
+					display:none !important;
+				}
+				border-bottom: 0;
 			}
 		}
 	}
@@ -306,7 +317,9 @@ button[data-count]::before {
 		overflow: auto;
 	}
 
-	$tileSize: 12rem;
+	// 12rem, but smaller on narrow screens so the three columns, the two gaps between them and the padding of the
+	// launcher fit
+	$tileSize: min(12rem, calc((100vw - 6.4rem) / 3));
 
 	.modules-container {
 		display: grid;
@@ -335,7 +348,7 @@ button[data-count]::before {
 				width: $tileSize;
 				background-position: center 0.8rem;
 				background-repeat: no-repeat;
-				background-size: $tileSize  * .5 $tileSize * .5;
+				background-size: calc($tileSize * .5) calc($tileSize * .5);
 				display: block;
 				text-align: center;
 				font-size: 1.4rem;
@@ -345,7 +358,7 @@ button[data-count]::before {
 				.text {
 					display: block;
 					//position: absolute;
-					margin-top: $tileSize * .5;
+					margin-top: calc($tileSize * .5);
 					//left: 1.8rem;
 					//width: 8.4rem;
 				}
