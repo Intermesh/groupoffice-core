@@ -368,9 +368,6 @@ class Main extends Component<MainPanelEventMap> {
 			this.container
 		);
 
-
-
-
 		this.pinned.forEach((panelId) => {
 			if(this.panelConfigs[panelId]) {
 				this.addPanelMenuItem(this.panelConfigs[panelId]);
@@ -378,8 +375,6 @@ class Main extends Component<MainPanelEventMap> {
 		})
 
 		this.menu.items.add(hr({itemId: "pinned-splitter", cls: "sortable"}));
-
-		// this.openDefaultPanel();
 
 		this.setupRoutes();
 
