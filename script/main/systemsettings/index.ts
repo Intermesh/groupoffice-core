@@ -1,4 +1,5 @@
 export * from './SystemSettingsWindow.js';
+export * from './SettingsLayout.js';
 export * from './AbstractSystemSettingsPanel.js';
 export * from './AbstractModuleSystemSettingsPanel.js';
 

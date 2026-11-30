@@ -367,6 +367,21 @@ button[data-count]::before {
 	max-width: 90rem;
 }
 
+.account-form {
+	max-width: 70rem;
+}
+
+.authorized-clients {
+	max-height: 30rem;
+}
+
+@media only screen and (max-width: $breakpointSmall) {
+	// The settings page scrolls itself, a scroll area inside it is hard to use on a touch screen
+	.authorized-clients {
+		max-height: none;
+	}
+}
+
 .about-groupoffice-logo {
 	// 210 x 43
 	background-image: url("../resources/groupoffice-logo-blue.svg");

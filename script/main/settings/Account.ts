@@ -43,7 +43,7 @@ export class Account extends AbstractSettingsPanel {
 			// User custom field sets shown as a tab are added as a page by the UserSettingsWindow
 			customFieldsets = customFields.getFieldSets("User").filter(fs => !fs.isTab).map(fs => new FormFieldset(fs));
 
-		this.items.add(this.form = datasourceform({dataSource: userDS, width: 700},
+		this.items.add(this.form = datasourceform({dataSource: userDS, cls: "account-form"},
 			fieldset({},
 				comp({ width: 200},
 					imagefield({name: "avatarId"}),
@@ -121,7 +121,7 @@ export class Account extends AbstractSettingsPanel {
 			),
 
 			fieldset({legend: t("Authorized clients")},
-				comp({cls: "scroll", style: {maxHeight: "30rem"}},
+				comp({cls: "scroll authorized-clients"},
 
 					arrayfield({
 						name:'clients',

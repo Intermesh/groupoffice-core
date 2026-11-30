@@ -1,16 +1,11 @@
 import {
 	btn,
 	CardContainer,
-	cardmenu,
 	cards,
-	comp,
 	Component,
 	t,
-	tbar,
 	Window,
-	router,
-	i,
-	ArrayUtil
+	router
 } from "@intermesh/goui";
 import {AbstractSettingsPanel} from "./AbstractSettingsPanel.js";
 import {User, userDS} from "../../auth/index.js";
@@ -18,10 +13,13 @@ import {client} from "../../jmap/index.js";
 import {customFields} from "../../customfields/index.js";
 import {CustomFieldSetPanel} from "./CustomFieldSetPanel.js";
 import {setPagePath} from "../systemsettings/SystemSettingsWindow.js";
+import {SettingsLayout} from "../systemsettings/SettingsLayout.js";
 
 export class UserSettingsWindow extends Window {
 
 	private cards: CardContainer;
+
+	private layout: SettingsLayout;
 
 	private _currentPasswordPrompt : Promise<string | undefined> | undefined;
 
@@ -96,31 +94,22 @@ export class UserSettingsWindow extends Window {
 
 		this.items.add(
 
-			comp({cls: "hbox border-top", flex: 1},
-				cardmenu({
-					tagName: "aside",
-					cls:'bg-high scroll',
-					width: 300
-				}),
-				comp({flex:1, cls: "vbox"},
-					this.cards = cards({flex:1, activeItem: -1},
-						...pnls
-					),
-					tbar({cls : "border-top"},
-						"->",
-						btn({
-							cls: "filled primary",
-							text: t("Save"),
-							handler: async () => {
+			this.layout = new SettingsLayout(
+				this.cards = cards({flex:1, activeItem: -1},
+					...pnls
+				),
+				"->",
+				btn({
+					cls: "filled primary",
+					text: t("Save"),
+					handler: async () => {
 
-								const success = await this.save();
-								if(success) {
-									this.close();
-								}
-							}
-						})
-					)
-				)
+						const success = await this.save();
+						if(success) {
+							this.close();
+						}
+					}
+				})
 			)
 		)
 
@@ -143,6 +132,7 @@ export class UserSettingsWindow extends Window {
 		const active = this.cards.findItem(itemId);
 		if(active) {
 			this.cards.activeItem = active;
+			this.layout.showPage();
 		}
 	}
 

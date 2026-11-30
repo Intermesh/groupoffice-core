@@ -1,9 +1,10 @@
-import {btn, CardContainer, cardmenu, cards, comp, Component, router, t, tbar, Window} from "@intermesh/goui";
+import {btn, CardContainer, cards, Component, router, t, Window} from "@intermesh/goui";
 
 import {AbstractSystemSettingsPanel} from "./AbstractSystemSettingsPanel.js";
 import {User} from "../../auth/index.js";
 import {client} from "../../jmap/index.js";
 import {modules} from "../../Modules.js";
+import {SettingsLayout} from "./SettingsLayout.js";
 
 /**
  * Put the page of a settings window in the URL
@@ -24,6 +25,7 @@ export function setPagePath(prefix: string, itemId: string | number) {
 export class SystemSettingsWindow extends Window {
 
 	private cards: CardContainer;
+	private layout: SettingsLayout;
 	constructor(selectedItemId:string|undefined, user:User = client.user) {
 		super();
 		this.title = t("System settings");
@@ -54,28 +56,19 @@ export class SystemSettingsWindow extends Window {
 
 		this.items.add(
 
-			comp({cls: "hbox border-top", flex: 1},
-				cardmenu({
-					tagName: "aside",
-					cls:'bg-high scroll',
-					width: 300
-				}),
-				comp({flex:1, cls: "vbox"},
-					this.cards = cards({flex:1},
-						...pnls
-					),
-					tbar({cls : "border-top"},
-						"->",
-						btn({
-							cls: "filled primary",
-							text: t("Save"),
-							handler: async () => {
-								await this.save();
-								this.close();
-							}
-						})
-					)
-				)
+			this.layout = new SettingsLayout(
+				this.cards = cards({flex:1},
+					...pnls
+				),
+				"->",
+				btn({
+					cls: "filled primary",
+					text: t("Save"),
+					handler: async () => {
+						await this.save();
+						this.close();
+					}
+				})
 			)
 		)
 
@@ -100,6 +93,7 @@ export class SystemSettingsWindow extends Window {
 			return false;
 		}
 		this.cards.activeItem = active;
+		this.layout.showPage();
 		return true;
 	}
 
