@@ -86,7 +86,7 @@ export class RegisterForm extends Form {
 						validate: ({target}) => {
 							const form = target.findAncestorByType(Form)!;
 							if (target.value != form.findField("password")!.value) {
-								target.setInvalid("The passwords don't match");
+								target.setInvalid(t("The passwords didn't match"));
 							}
 						}
 					},
