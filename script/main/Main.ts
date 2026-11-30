@@ -973,7 +973,7 @@ class Main extends Component<MainPanelEventMap> {
 	 * @param panelId
 	 * @param count
 	 */
-	public setPanelBadge(panelId:string, count:number|undefined) {
+	public setPanelBadge(panelId:string, count:number|undefined, cls?:string) {
 		this.badges[panelId] = count;
 
 		this.launcher?.setBadge(panelId, count);
@@ -984,6 +984,11 @@ class Main extends Component<MainPanelEventMap> {
 			const badge = pinned.findChild("badge")!;
 			badge.text = count?.toString() ?? "";
 			badge.hidden = !count;
+			if(cls) {
+				badge.cls = "goui-badge " + cls;
+			} else {
+				badge.cls = "goui-badge"
+			}
 		}
 	}
 }

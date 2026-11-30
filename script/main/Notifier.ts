@@ -13,7 +13,7 @@ import {
 	Notifier as GOUINotifier,
 	list, store, Store, List, datasourcestore, Format, DefaultEntity, Component, Config
 } from "@intermesh/goui";
-import {client, jmapds, entities} from "../index";
+import {jmapds, entities} from "../index";
 
 
 export interface AlertEntity extends DefaultEntity{
