@@ -72,14 +72,15 @@ export class RegisterForm extends Form {
 					required: true,
 					type: "password",
 					label: t("Password"),
-					name: "password"
-
+					name: "password",
+					autocomplete: "new-password"
 				}),
 
 				textfield({
 					itemId: "confirm",//item ID used instead of name so this field won't be submitted
 					type: "password",
 					label: t("Confirm password"),
+					autocomplete: "new-password",
 					required: true,
 					listeners: {
 						validate: ({target}) => {
