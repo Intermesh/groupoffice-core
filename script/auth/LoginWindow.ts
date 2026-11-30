@@ -277,7 +277,8 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 		this.cardContainer = cards({flex: 1}, this.loginCard, this.otpForm);
 
-		this.items.add(this.cardContainer);
+		// Only shown when the window is maximized, on mobile devices. See the login-logo class in style/_main.scss.
+		this.items.add(comp({cls: "login-logo"}), this.cardContainer);
 	}
 
 	private async showForgotPassword() {

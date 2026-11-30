@@ -137,6 +137,27 @@ body#goui {
 	padding-top: 0;
 }
 
+// The overlay with the logo is hidden behind a maximized login window on mobile devices, so the window shows it.
+.goui-window.login .login-logo {
+	display: none;
+}
+
+.goui-window.login.maximized .login-logo {
+	display: block;
+	flex-shrink: 0;
+	// 210 x 43
+	background-image: url("../resources/groupoffice-logo-blue.svg");
+	background-size: contain;
+	background-repeat: no-repeat;
+	background-position: center;
+	height: 4rem;
+	margin: dp(32) dp(16) dp(8);
+
+	.dark & {
+		background-image: url("../resources/groupoffice-logo-white.svg");
+	}
+}
+
 .login-overlay {
 	background-image: linear-gradient(to top, #199b9c 0%, #0e0867 100%);
 	transition: opacity 500ms cubic-bezier(0.32, 0, 0.67, 0);
