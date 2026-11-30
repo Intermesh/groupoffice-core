@@ -5,6 +5,7 @@ import {
 	cards,
 	checkbox,
 	comp,
+	Component,
 	Fieldset,
 	fieldset,
 	form,
@@ -29,6 +30,8 @@ export interface LoginEventMap extends WindowEventMap {
 export class LoginWindow extends Window<LoginEventMap> {
 
 	private loginForm!: Form;
+
+	private loginCard!: Component;
 
 	private otpForm!: Form;
 
@@ -105,7 +108,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 			if(c.settings.loginMessageEnabled) {
 				// Notifier.error(c.settings.loginMessage)
 
-				this.loginForm.items.insert(0,
+				this.loginCard.items.insert(0,
 					fieldset({},comp({
 						cls: "card pad",
 						html: c.settings.loginMessage
@@ -126,7 +129,6 @@ export class LoginWindow extends Window<LoginEventMap> {
 		})
 
 		this.loginForm = form({
-				cls: "vbox fit",
 				handler: (form: Form) => {
 					this.login(form);
 				}
@@ -135,8 +137,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 			this.signinButtonFieldSet = fieldset({hidden: true, cls: "flow border-bottom"}),
 
 			fieldset({
-					flex: "1",
-					cls:  "flow scroll"
+					cls:  "flow"
 				},
 
 				textfield({
@@ -165,8 +166,21 @@ export class LoginWindow extends Window<LoginEventMap> {
 					},
 					type: "submit",
 					text: t("Login")
-				}),
+				})
+			)
+		);
 
+		// The register button must stay outside the login form. iOS Safari takes a form with a "Register" button for a
+		// sign-up form. It then offers to generate a new password instead of the saved login, also for password managers.
+		this.loginCard = comp({
+				cls: "fit scroll"
+			},
+
+			this.loginForm,
+
+			fieldset({
+					cls: "flow login-actions"
+				},
 
 				btn({
 					itemId: "register",
@@ -261,7 +275,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 			)
 		);
 
-		this.cardContainer = cards({flex: 1}, this.loginForm, this.otpForm);
+		this.cardContainer = cards({flex: 1}, this.loginCard, this.otpForm);
 
 		this.items.add(this.cardContainer);
 	}
@@ -279,7 +293,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 				{
 					cls: "vbox fit",
 					handler: async (form) => {
-						this.loginForm.show();
+						this.loginCard.show();
 
 						try {
 							const response = await client.auth(Object.assign({action: "forgotten"}, form.value ) as ForgottenData);
@@ -317,7 +331,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 						text: t("Cancel"),
 						handler: () => {
 							this.forgotPasswordForm.reset();
-							this.loginForm.show();
+							this.loginCard.show();
 						}
 					}),
 					comp({
@@ -353,7 +367,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 			this.registerForm.on("cancel", (form) => {
 				this.registerForm.reset();
-				this.loginForm.show();
+				this.loginCard.show();
 			});
 			this.cardContainer.items.add(this.registerForm);
 		}

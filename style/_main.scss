@@ -132,6 +132,11 @@ body#goui {
 	@extend .card;
 }
 
+// Register and forgot password buttons below the login form. The form's own fieldset already has bottom padding.
+.goui-window.login .login-actions {
+	padding-top: 0;
+}
+
 .login-overlay {
 	background-image: linear-gradient(to top, #199b9c 0%, #0e0867 100%);
 	transition: opacity 500ms cubic-bezier(0.32, 0, 0.67, 0);
