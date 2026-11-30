@@ -295,7 +295,7 @@ class Main extends Component<MainPanelEventMap> {
 	}
 
 	/**
-	 * Boots groupoffice
+	 * Boots groupoffice and authenticates
 	 *
 	 * 1. Loads available JS client modules / capabitities from server
 	 * 2. User authenticates
