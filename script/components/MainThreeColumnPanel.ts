@@ -74,6 +74,13 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 
 		this.east.el.classList.add("east");
 
+		// On smaller screens the west panel opens on top of the center panel. A click next to it closes it.
+		this.el.addEventListener("pointerdown", e => {
+			if (this.isWestOverlay() && !this.west.el.contains(e.target as Node)) {
+				this.activatePanel(this.center);
+			}
+		});
+
 		this.items.add(
 			this.west,
 
@@ -264,6 +271,13 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 		})
 	}
 
+
+	/**
+	 * Check if the west panel is open on top of the center panel, as on smaller screens
+	 */
+	private isWestOverlay(): boolean {
+		return this.west.el.classList.contains("active") && getComputedStyle(this.west.el).position == "absolute";
+	}
 
 	/**
 	 * Activate the given panel
