@@ -177,7 +177,9 @@ body#goui {
 }
 
 .notifications {
-	position: absolute;
+	// Fixed instead of absolute: a fixed element doesn't add to the scrollable area of the page,
+	// so the closed panel outside the viewport can't be scrolled into view.
+	position: fixed;
 	visibility: visible;
 	right:0;
 	top: dp(58);
@@ -195,10 +197,13 @@ body#goui {
 	backdrop-filter: blur(6px);
 	-webkit-backdrop-filter: blur(6px);
 
-	transition: transform 200ms cubic-bezier(0.4, 0.0, 0.6, 1);
+	transition: transform 200ms cubic-bezier(0.4, 0.0, 0.6, 1), visibility 0s;
 	&[hidden] {
 		display:initial !important;
 		transform: translateX(100%);
+		// hide after sliding out, so its buttons can't be focused while closed
+		visibility: hidden;
+		transition: transform 200ms cubic-bezier(0.4, 0.0, 0.6, 1), visibility 0s 200ms;
 	}
 	i.entity::before{margin-top: dp(-22);}
 	ul {
