@@ -13,8 +13,7 @@ import {
 	Notifier as GOUINotifier,
 	list, store, Store, List, datasourcestore, Format, DefaultEntity, Component, Config
 } from "@intermesh/goui";
-import {jmapds} from "../jmap";
-import {entities} from "../Entities";
+import {client, jmapds, entities} from "../index";
 
 
 export interface AlertEntity extends DefaultEntity{
@@ -190,7 +189,6 @@ export class Notifier extends Observable {
 			)
 		);
 
-		root.items.add(sidePanel);
 
 		this.btn = btn({icon: "notifications"}).on('click',_=>{
 			sidePanel.hidden ? sidePanel.show() : sidePanel.hide();
@@ -235,6 +233,10 @@ export class Notifier extends Observable {
 	}
 
 	async load() {
+		if(!this.panel.rendered) {
+			root.items.add(this.panel);
+		}
+
 		return this.alertStore.load();
 	}
 
