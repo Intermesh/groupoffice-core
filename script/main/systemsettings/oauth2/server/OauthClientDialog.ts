@@ -54,6 +54,7 @@ export class OauthClientDialog extends FormWindow {
 				this.secretField = passwordfield({
 					disabled: true,
 					autocomplete: 'new-password',
+					ignorePasswordManagers: true,
 					name: "secret",
 					label: t("Client secret")
 				}),

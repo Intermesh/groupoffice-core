@@ -98,6 +98,7 @@ export class CreateUserDialog extends FormWindow {
 			fieldset({},
 				passwordfield({
 					autocomplete: "new-password",
+					ignorePasswordManagers: true,
 					minLength: settings.passwordMinLength,
 					required: true,
 
@@ -110,6 +111,7 @@ export class CreateUserDialog extends FormWindow {
 					required: true,
 					type: "password",
 					autocomplete: "new-password",
+					ignorePasswordManagers: true,
 					listeners: {
 						validate: ({target}) => {
 							const passwordFld = target.previousSibling() as TextField;
