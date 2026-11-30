@@ -13,7 +13,7 @@ import {
 	Notifier as GOUINotifier,
 	list, store, Store, List, datasourcestore, Format, DefaultEntity, Component, Config
 } from "@intermesh/goui";
-import {jmapds, entities} from "../index";
+import {jmapds, entities, principalDS} from "../index";
 
 
 export interface AlertEntity extends DefaultEntity{
@@ -22,6 +22,8 @@ export interface AlertEntity extends DefaultEntity{
 	data:any
 	// set client side by this onBeforeLoad event
 	entityData:any
+	// set client side by this onBeforeLoad event, see resolveNotification()
+	notification?: INotification
 	// entitytype  name
 	entity: string
 	entityId: string
@@ -84,7 +86,7 @@ export class Notifier extends Observable {
 	private alertCount = 0;
 	private alertStore;
 	private msgList: List
-	private notificationRenderers: {[entityType:string]: (alert:any, closeFn: ()=>void) => INotification | undefined} = {};
+	private notificationRenderers: {[entityType:string]: (alert:any, closeFn: ()=>void) => Promise<INotification | undefined> | INotification | undefined} = {};
 	private nextTriggerIntervalId?: any
 	private lastCount: number = 0;
 	constructor() {
@@ -114,8 +116,11 @@ export class Notifier extends Observable {
 					const ds = jmapds(alert.entity);
 					if(!ds) continue; // no dataSource for entity type found
 					alerts.push(alert);
-					promises.push(ds.single(alert.entityId).then((entity:any) => {
+					promises.push(ds.single(alert.entityId).then(async (entity:any) => {
 						alert.entityData = entity;
+						if(entity) {
+							alert.notification = await this.resolveNotification(alert);
+						}
 					}).catch(e =>{console.warn("Failed to fetch relation", e)}));
 				}
 				if(nextTrigger) {
@@ -160,30 +165,15 @@ export class Notifier extends Observable {
 			list({
 				emptyStateHtml: '',
 				store: this.alertStore,
-				renderer: (alert:any) => {
-					const closeFn = ()=>{
-						this.closeDesktopNotification('alert-' + alert.id);
-						jmapds("Alert").destroy(alert.id);
-					};
-					const clickFn = () => {
-						const e = entities.get(alert.entity);
-						e.goto(alert.entityId);
-						//closeFn();
-					};
-
+				renderer: (alert: AlertEntity) => {
 					if(!alert.entityData && alert.entityId) {
 						console.log(alert.entity+' with id '+alert.entityId+' not longer exists, removing...');
-						closeFn();
+						this.closeAlert(alert);
 						return [];
 					}
 
-					let notification = this.notificationRenderers?.[alert.entity]?.(alert, closeFn);
-					notification ??= this.defaultNotificationRenderer(alert, closeFn);
-
-					notification.onClose ??= closeFn;
-					notification.onClick ??= clickFn;
-
-					return [this.card(notification)];
+					// resolved in onBeforeLoad, because the row renderer of a list must be synchronous
+					return alert.notification ? [this.card(alert.notification)] : [];
 				}
 			})
 			)
@@ -232,6 +222,62 @@ export class Notifier extends Observable {
 		this.panel = sidePanel;
 	}
 
+
+	/**
+	 * Dismiss an alert on the server and close its desktop notification
+	 */
+	private closeAlert(alert: AlertEntity) {
+		this.closeDesktopNotification('alert-' + alert.id);
+		jmapds("Alert").destroy(alert.id);
+	}
+
+	/**
+	 * Create the notification of an alert with the registered renderer of its entity
+	 *
+	 * Renderers may load data asynchronously. The result is used by both the notification panel and the desktop
+	 * notification. When a renderer fails or returns nothing, the default renderer is used.
+	 */
+	private async resolveNotification(alert: AlertEntity): Promise<INotification> {
+		const closeFn = () => this.closeAlert(alert);
+
+		let notification: INotification | undefined;
+		try {
+			notification = alert.tag == "mention"
+				? await this.renderMention(alert)
+				: await this.notificationRenderers[alert.entity]?.(alert, closeFn);
+		} catch (e) {
+			console.warn("Failed to render alert", e, alert);
+		}
+		notification ??= this.defaultNotificationRenderer(alert, closeFn);
+
+		notification.onClose ??= closeFn;
+		notification.onClick ??= () => entities.get(alert.entity).goto(alert.entityId);
+
+		return notification;
+	}
+
+	private async renderMention(alert: AlertEntity) : Promise<INotification> {
+
+		const principal = alert.createdBy ? await principalDS.single(alert.createdBy).catch(() => undefined) : undefined;
+
+		const entity = alert.entityData;
+		let text = t("You were mentioned in a comment by {creator}.", "community", "comments")
+			.replace("{creator}", principal?.name ?? t("Unknown user"));
+
+		if(alert.data?.excerpt) {
+			// the card shows the text as plain text
+			text += "\n\n" + alert.data.excerpt;
+		}
+
+		return {
+			title: entity.name || entity.title || entity.description || alert.entity,
+			text,
+			icon: {name: 'comment', color: 'purple'},
+			category: 'event',
+			time: new Date(alert.triggerAt)
+		};
+	}
+
 	async load() {
 		if(!this.panel.rendered) {
 			root.items.add(this.panel);
@@ -245,7 +291,7 @@ export class Notifier extends Observable {
 	 * @param entityType
 	 * @param renderer
 	 */
-	regRenderer(entityType:string, renderer: (alert: AlertEntity, closeFn: ()=>void) => INotification | undefined) {
+	regRenderer(entityType:string, renderer: (alert: AlertEntity, closeFn: ()=>void) => Promise<INotification | undefined> | INotification | undefined) {
 		this.notificationRenderers[entityType] = renderer;
 	}
 
@@ -437,25 +483,11 @@ export class Notifier extends Observable {
 				continue;
 			}
 			const key = 'alert-' + alert.id;
-			if(this.notifiedTexts.has(key)) {
+			const notification = alert.notification;
+			if(!notification || notification.category === 'progress' || this.notifiedTexts.has(key)) {
 				continue;
 			}
-			const closeFn = () => {jmapds("Alert").destroy(alert.id);};
-			let notification: INotification | undefined;
-			try {
-				notification = this.notificationRenderers?.[alert.entity]?.(alert, closeFn);
-				notification ??= this.defaultNotificationRenderer(alert, closeFn);
-			} catch (e) {
-				console.warn("Failed to render alert", e, alert);
-				continue;
-			}
-			if(notification.category === 'progress') {
-				continue;
-			}
-			this.desktopNotify({
-				...notification,
-				onClick: notification.onClick ?? (() => entities.get(alert.entity).goto(alert.entityId))
-			}, key);
+			this.desktopNotify(notification, key);
 		}
 	}
 
