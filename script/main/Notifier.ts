@@ -89,6 +89,9 @@ export class Notifier extends Observable {
 	private notificationRenderers: {[entityType:string]: (alert:any, closeFn: ()=>void) => Promise<INotification | undefined> | INotification | undefined} = {};
 	private nextTriggerIntervalId?: any
 	private lastCount: number = 0;
+	/** IDs of the alerts that were in the panel, see showNewAlerts() */
+	private readonly shownAlertIds = new Set<string>();
+	private alertsLoaded = false;
 	constructor() {
 		super();
 
@@ -135,6 +138,7 @@ export class Notifier extends Observable {
 				this.alertCount = alerts.length;
 				this.updateCount();
 				return Promise.all(promises).then(() => {
+					this.showNewAlerts(alerts);
 					void this.notifyAlerts(alerts);
 					return alerts;
 				});
@@ -208,13 +212,13 @@ export class Notifier extends Observable {
 				case 'system':
 				case 'error':
 				case 'alarm':
-					sidePanel.show(); // severe, open panel
 				case 'message':
 				case 'progress':
 					if(category === 'alarm' || category === 'message') {
 						this.desktopNotify(msg);
 					}
 					this.add(msg);
+					sidePanel.show(); // open the panel for every new notification
 			}
 
 			return false; // prevent goui toast
@@ -491,6 +495,26 @@ export class Notifier extends Observable {
 	/**
 	 * Show desktop notifications for alerts that weren't shown yet
 	 */
+	/**
+	 * Open the panel when an alert comes in that wasn't shown before
+	 *
+	 * Not on the first load, because the alerts stay until they are dismissed and the panel would open on every page load.
+	 */
+	private showNewAlerts(alerts: AlertEntity[]) {
+		let hasNew = false;
+		for(const alert of alerts) {
+			if(alert.notification && !this.shownAlertIds.has(alert.id)) {
+				this.shownAlertIds.add(alert.id);
+				hasNew = true;
+			}
+		}
+
+		if(hasNew && this.alertsLoaded) {
+			this.panel.show();
+		}
+		this.alertsLoaded = true;
+	}
+
 	private async notifyAlerts(alerts: AlertEntity[]) {
 		// With a push subscription of the webpush module the alerts are pushed to the browser by the server
 		if(await this.hasPushSubscription()) {
