@@ -363,6 +363,10 @@ export class Notifier extends Observable {
 	}
 
 	private remove(msg:INotification) {
+		// a progress notification may report its end more than once
+		if(!this.store.has(msg)) {
+			return;
+		}
 		this.store.remove(msg);
 		this.msgList.onStoreLoad();
 		this.count--;

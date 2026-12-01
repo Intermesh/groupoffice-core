@@ -436,8 +436,11 @@ export class FilesDetailPanel extends Component {
 				}
 			} while (response.fileExists && overwrite != "cancel");
 
-		} catch (e) {
-			void Window.error(e);
+		} catch (e: any) {
+			// the user cancelled the upload, the notifier already says so
+			if (e?.name !== "AbortError") {
+				void Window.error(e);
+			}
 		}
 
 		void this.reload();

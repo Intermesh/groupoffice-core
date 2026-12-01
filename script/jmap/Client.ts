@@ -609,6 +609,15 @@ export class Client extends Observable<ClientEventMap> {
 					console.log(e.loaded, e.total);
 				}
 			};
+			// When the request is done, closing the notification must not abort it. Progress events don't always reach the
+			// total, for example for small files, so report the end to remove the progress notification.
+			const finish = () => {
+				notification.onClose = undefined;
+				notification.onProcessed?.(file.size, file.size);
+			};
+			xhr.onloadend = finish;
+			// the user closed the progress notification
+			xhr.onabort = () => reject(new DOMException("Upload aborted", "AbortError"));
 			xhr.onload = () => {
 				if (xhr.status === 401) {
 					this.sessionExpired();
