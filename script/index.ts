@@ -11,6 +11,7 @@ export * from "chart.js/auto";
 export * from "./chart/index.js";
 export * from "./util/Recurrence.js";
 export * from "./util/Markdown.js";
+export * from "./util/ActiveItem.js";
 export * from "./Entities.js";
 export * from "./customfields/Types.js";
 export * from "./customfields/CustomFields.js";
