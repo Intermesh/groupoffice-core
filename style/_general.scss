@@ -37,6 +37,48 @@
 	}
 }
 
+.goui.files-detail {
+	table {
+		cursor: pointer;
+	}
+
+	.files-detail-header {
+		cursor: pointer;
+	}
+
+	.files-detail-empty {
+		margin: util.dp(8) util.dp(16);
+		padding: util.dp(16);
+		text-align: center;
+
+		&.files-dropzone {
+			border: util.dp(2) dashed currentColor;
+			border-radius: util.dp(8);
+			opacity: .6;
+		}
+	}
+
+	&.dragover {
+		outline: util.dp(2) dashed currentColor;
+		outline-offset: util.dp(-4);
+	}
+
+	// number of files, only shown when collapsed
+	.badge:not([hidden]) {
+		display: inline-block;
+		min-width: util.dp(20);
+		height: util.dp(20);
+		padding: 0 util.dp(6);
+		border-radius: util.dp(10);
+		line-height: util.dp(20);
+		text-align: center;
+		font-size: util.dp(12);
+		font-weight: 600;
+		color: var(--bg-lowest);
+		background-color: var(--fg-secondary-text);
+	}
+}
+
 .list.checkbox-list {
 	padding-bottom: util.dp(16);
 	li {

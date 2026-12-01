@@ -4,6 +4,7 @@ export * from './PrincipalCombo.js';
 
 export * from './filter/FilterPanel.js';
 export * from './FilesButton.js';
+export * from './FilesDetailPanel.js';
 export * from './MainThreeColumnPanel.js';
 export * from './form/index.js';
 export * from './picker/index.js';

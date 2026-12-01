@@ -97,6 +97,39 @@ export class LegacyApi {
 	}
 
 
+	/**
+	 * Post form parameters to a controller action
+	 *
+	 * Throws an error with the feedback of the server when the response isn't successful.
+	 *
+	 * @example
+	 * ```
+	 * const response = await new LegacyApi("files", "folder").post("list", {folder_id: 1, limit: 10});
+	 * ```
+	 * @param route The action, e.g. "list"
+	 * @param params Form parameters
+	 */
+	public async post(route: string, params: Record<string, string | number | boolean> = {}): Promise<any> {
+		const body = new URLSearchParams();
+		for (const key in params) {
+			body.append(key, String(params[key]));
+		}
+
+		const response = await fetch(this.baseUrl + "/" + route, {
+			method: "POST",
+			mode: "cors",
+			credentials: "include",
+			headers: this.getHeaders(false),
+			body
+		});
+
+		const json = await response.json();
+		if (!response.ok || json.success === false) {
+			throw new Error(json.feedback ?? response.statusText);
+		}
+		return json;
+	}
+
 	private getHeaders(isPost: boolean = false): Record<string, string> {
 		const headers: Record<string, string> = {};
 

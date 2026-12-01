@@ -12,6 +12,7 @@ import {
 } from "@intermesh/goui";
 import {jmapds} from "../jmap/index.js";
 import {extjswrapper} from "./ExtJSWrapper.js";
+import {FilesDetailPanel} from "./FilesDetailPanel.js";
 
 export interface DetailPanelEventMap<EntityType extends BaseEntity = DefaultEntity> extends ComponentEventMap {
 	/**
@@ -36,7 +37,7 @@ export interface DetailPanelEventMap<EntityType extends BaseEntity = DefaultEnti
  */
 export abstract class DetailPanel<EntityType extends BaseEntity = DefaultEntity> extends Component<DetailPanelEventMap<EntityType>> {
 	protected titleCmp?: Component;
-	protected entity?: EntityType;
+	public entity?: EntityType;
 	public readonly scroller: Component;
 	private detailView: any;
 	public readonly toolbar: Toolbar;
@@ -107,6 +108,8 @@ export abstract class DetailPanel<EntityType extends BaseEntity = DefaultEntity>
 	}
 	protected addFiles() {
 		// this.legacyDetailView.addFiles();
+
+		this.scroller.items.add(new FilesDetailPanel(this.entityName))
 	}
 
 	protected addComments() {
