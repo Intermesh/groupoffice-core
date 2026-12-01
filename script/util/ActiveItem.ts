@@ -1,6 +1,5 @@
 import {EntityID, FunctionUtil} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
-import {modules} from "../Modules.js";
 
 /**
  * Id of an item that has no single id, like an e-mail message: {accountId, mailbox, uid}
@@ -42,7 +41,9 @@ class ActiveItem {
 	 * Only users who may use an AI assistant through the MCP server need it.
 	 */
 	public isEnabled(): boolean {
-		return modules.isAvailable("business", "mcp");
+		// Not modules.isAvailable(): importing Modules.ts here would run it before the client exists, because
+		// DetailPanel imports this file while the client is still loading.
+		return go.Modules.isAvailable("business", "mcp");
 	}
 
 	/**
