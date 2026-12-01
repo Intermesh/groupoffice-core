@@ -12,7 +12,7 @@ import {
 	FunctionUtil, INotification,
 	Notifier,
 	Observable,
-	ObservableEventMap, p, t,
+	ObservableEventMap, p, State, t,
 	Timezone
 } from "@intermesh/goui";
 
@@ -255,6 +255,9 @@ export class Client extends Observable<ClientEventMap> {
 		if(!this._session) {
 			return false;
 		}
+
+		// Store component state per user, so the next user of a shared browser doesn't get it
+		State.prefix = String(this._session.userId);
 
 		// make sure we update user
 		await userDS.reset();

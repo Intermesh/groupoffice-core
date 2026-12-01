@@ -320,8 +320,7 @@ class Main extends Component<MainPanelEventMap> {
 			return new Promise<void>(() => {});
 		}
 
-		// The pinned tabs are stored per user, so the next user of a shared browser doesn't get them
-		this.stateId = "groupoffice-main-" + client.user.id;
+		// State is restored after login, because State.prefix is the user id
 		main.initState();
 
 		void this.notifier.load();
