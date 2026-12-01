@@ -950,10 +950,8 @@ class Main extends Component<MainPanelEventMap> {
 		let cmp = this.getPanelById(panelId)
 
 		//extjs3 panels have this func
-		//@ts-ignore
-		if(cmp.routeDefault) {
-			//@ts-ignore
-			cmp.routeDefault();
+		if(cmp instanceof ExtJSWrapper && cmp.extJSComp.routeDefault) {
+			cmp.extJSComp.routeDefault();
 		}
 		cmp.show();
 
