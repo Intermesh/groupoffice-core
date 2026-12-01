@@ -81,7 +81,7 @@ export class Notifier extends Observable {
 	private readonly notifiedTexts = new Map<string, string>()
 	private readonly desktopNotifications = new Map<string, Notification>()
 	private readonly store: Store<INotification>
-	private panel
+	private panel!: Component
 	private count = 0
 	private alertCount = 0;
 	private alertStore;
@@ -168,7 +168,8 @@ export class Notifier extends Observable {
 				renderer: (alert: AlertEntity) => {
 					if(!alert.entityData && alert.entityId) {
 						console.log(alert.entity+' with id '+alert.entityId+' not longer exists, removing...');
-						this.closeAlert(alert);
+						// don't remove it from the store while the list renders its rows
+						this.destroyAlert(alert);
 						return [];
 					}
 
@@ -224,11 +225,26 @@ export class Notifier extends Observable {
 
 
 	/**
-	 * Dismiss an alert on the server and close its desktop notification
+	 * Dismiss an alert. It's removed from the panel right away, without waiting for the server.
 	 */
 	private closeAlert(alert: AlertEntity) {
+		const record = this.alertStore.find(a => a.id == alert.id);
+		if(record) {
+			this.alertStore.remove(record);
+			this.alertCount--;
+			this.updateCount();
+		}
+		this.destroyAlert(alert);
+	}
+
+	/**
+	 * Dismiss an alert on the server and close its desktop notification
+	 *
+	 * The alert store reloads when the server confirms the change.
+	 */
+	private destroyAlert(alert: AlertEntity) {
 		this.closeDesktopNotification('alert-' + alert.id);
-		jmapds("Alert").destroy(alert.id);
+		void jmapds("Alert").destroy(alert.id);
 	}
 
 	/**
@@ -569,8 +585,14 @@ export class Notifier extends Observable {
 		msg.card = card; // possible ref for changes
 
 		return card.on('render', e => {
-			if(msg.onClick)
-				e.target.el.on('click', msg.onClick)
+			if(msg.onClick) {
+				// the click usually opens the item of the notification, so close the panel and dismiss the notification
+				e.target.el.on('click', () => {
+					this.panel.hide();
+					msg.onClick!();
+					this.close(msg);
+				});
+			}
 		})
 	}
 
