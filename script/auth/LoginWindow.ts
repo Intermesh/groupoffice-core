@@ -37,6 +37,12 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 	private loginToken = "";
 
+	/**
+	 * The "Remember my login" choice of the first step. The server creates the remember me login on the request that
+	 * completes the login, which is the second factor step when the user has one.
+	 */
+	private rememberLogin = false;
+
 	private cardContainer!: CardContainer;
 	private registerForm!: Form;
 	private forgotPasswordForm!: Form;
@@ -215,6 +221,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 				handler: (form: Form) => {
 					client.auth({
 						loginToken: this.loginToken,
+						rememberLogin: this.rememberLogin,
 						authenticators: {
 							otpauthenticator: <{ code: string }>form.value
 						}
@@ -392,6 +399,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 					response.json().then((responseData: any) => {
 
 						this.loginToken = responseData.loginToken;
+						this.rememberLogin = !!form.value.rememberLogin;
 						//this.loginForm.hide();
 						this.otpForm.show();
 						this.otpForm.focus();

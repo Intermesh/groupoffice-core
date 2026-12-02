@@ -30,6 +30,10 @@ export interface LoginData {
 	username?: string
 	password?: string
 	loginToken?: string
+	/**
+	 * Create a remember me login. Send it with the request that completes the login, also the second factor step.
+	 */
+	rememberLogin?: boolean
 	authenticators?: {
 		otpauthenticator?: {
 			code: string
