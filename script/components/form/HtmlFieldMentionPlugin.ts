@@ -1,8 +1,13 @@
-import {btn, HtmlField, menu, Menu, p, root, t} from "@intermesh/goui";
+import {autocomplete, btn, HtmlField, menu, Menu, p, root, t} from "@intermesh/goui";
 
 export type HtmlFieldMentionProvider = (input: string) => Promise<{value:string, display:string }[]>;
 export class HtmlFieldMentionPlugin {
 	private menu?: Menu;
+
+	/**
+	 * Minimum of chars to be typed to lookup username
+	 */
+	public minChars = 3;
 	constructor(readonly field:HtmlField, readonly provider: HtmlFieldMentionProvider, btnIndex:number|undefined = undefined) {
 
 		const tbBtn = 	btn({
@@ -143,15 +148,19 @@ export class HtmlFieldMentionPlugin {
 			// fallback on start of editor
 			// somehow getting the coords for the first char doesn't work.
 			coords = this.field.getEditor().getBoundingClientRect();
-			coords.x += 30;
-		} else {
-			coords.x += 10;
+			coords.x += 20;
 		}
+
+		coords.y += 20;
 
 		return coords;
 	}
 
 	private onMention(mention: string) {
+
+		if(mention.length < this.minChars) {
+			return;
+		}
 
 		if(!this.menu) {
 			this.menu = menu({cls: "goui-dropdown", removeOnClose: false, autoFocusFirst: true, hidden: true});
@@ -161,10 +170,12 @@ export class HtmlFieldMentionPlugin {
 		}
 
 		const coords = this.getCaretCoordinates();
-		console.log(coords);
+
 		if(!coords) {
 			return;
 		}
+
+
 		this.menu.showAt(coords);
 
 		this.provider(mention).then((names) => {
