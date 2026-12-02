@@ -146,7 +146,7 @@ export class Notifier extends Observable {
 		});
 
 		// has child with cls "notifications"
-		const sidePanel = comp({cls:'notifications', hidden:true},
+		const sidePanel = comp({cls: 'notifications vbox', hidden:true},
 			tbar({style:{paddingLeft:'0'}},
 				btn({icon: "chevron_right", title: t("Close")}).on('click',() => {
 					sidePanel.hide()
