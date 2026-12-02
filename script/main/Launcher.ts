@@ -1,4 +1,4 @@
-import {ArrayUtil, btn, comp, Menu, TextField, textfield,router} from "@intermesh/goui";
+import {ArrayUtil, btn, comp, Menu, TextField, textfield, router, browser} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
 import {main} from "./Main.js";
 
@@ -14,7 +14,11 @@ export class Launcher extends Menu {
 		this.hidden = true;
 		this.removeOnClose = false;
 
-		this.el.addEventListener("click", () => {
+		this.el.addEventListener("click", ev => {
+			// Clicking in the search field, or its clear button, must keep the launcher open
+			if(this.searchFld.el.contains(ev.target as Node)) {
+				return;
+			}
 			this.hide();
 		})
 
@@ -86,7 +90,9 @@ export class Launcher extends Menu {
 			this.searchFld.value = "";
 			this.modulesContainer.items.replace(...this.allButtons);
 
-			this.searchFld.focus();
+			if(!browser.isMobile()) {
+				this.searchFld.focus();
+			}
 		})
 
 	}
