@@ -1,5 +1,5 @@
 import {AbstractModuleSystemSettingsPanel} from "./AbstractModuleSystemSettingsPanel.js";
-import {btn, checkbox, comp, Component, fieldset, htmlfield, t, textfield, Window} from "@intermesh/goui";
+import {btn, checkbox, comp, Component, fieldset, htmlfield, select, t, textfield, Window} from "@intermesh/goui";
 import {systemSettingsPanels} from "./SystemSettingsWindow.js";
 import {AbstractSystemSettingsPanel} from "./AbstractSystemSettingsPanel.js";
 import {LanguageField, languagefield} from "../../components/index.js";
@@ -61,6 +61,26 @@ class General extends AbstractModuleSystemSettingsPanel {
 						}
 					})
 				),
+
+				select({
+					name: "pdfFont",
+					label: t("PDF font"),
+					value: "",
+					options: [
+						{value: "", name: t("Automatic")},
+						{value: "dejavusans", name: "DejaVu Sans"},
+						{value: "freesans", name: "FreeSans"},
+						{value: "freeserif", name: "FreeSerif"},
+						{value: "helvetica", name: "Helvetica"},
+						{value: "times", name: "Times"},
+						{value: "kozgopromedium", name: "Kozuka Gothic - " + t("Japanese")},
+						{value: "kozminproregular", name: "Kozuka Mincho - " + t("Japanese")},
+						{value: "stsongstdlight", name: "STSong - " + t("Chinese (Simplified)")},
+						{value: "msungstdlight", name: "MSung - " + t("Chinese (Traditional)")},
+						{value: "hysmyeongjostdmedium", name: "HYSMyeongJo - " + t("Korean")}
+					],
+					hint: t("Font of generated PDF files. Automatic uses a font with the characters of the system language, like Japanese or Chinese.")
+				}),
 
 				textfield({
 					name: "URL",
