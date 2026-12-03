@@ -12,6 +12,7 @@ import {
 } from "@intermesh/goui";
 import {jmapds} from "../jmap/index.js";
 import {extjswrapper} from "./ExtJSWrapper.js";
+import {activeItem} from "../util/ActiveItem.js";
 import {FilesDetailPanel} from "./FilesDetailPanel.js";
 
 export interface DetailPanelEventMap<EntityType extends BaseEntity = DefaultEntity> extends ComponentEventMap {
@@ -151,6 +152,10 @@ export abstract class DetailPanel<EntityType extends BaseEntity = DefaultEntity>
 		try {
 			await this.innerLoad(id);
 			this.legacyOnLoad(id);
+
+			// For AI assistants that need to know which item "this note" is. Reloads of the same item are skipped.
+			const e = this.entity as Record<string, any>;
+			activeItem.set(this.entityName, id, this.title || e.name || e.title || e.subject || "");
 
 		} catch (e) {
 			void Window.error(e);
