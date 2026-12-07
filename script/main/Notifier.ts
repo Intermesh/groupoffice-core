@@ -99,6 +99,9 @@ export class Notifier extends Observable {
 
 		this.alertStore = datasourcestore({
 			dataSource:jmapds<AlertEntity>('Alert'),
+			// The count on the button, the desktop notifications and closing the push notifications depend on it, while
+			// the panel with the list is usually closed
+			reloadWhenHidden: true,
 			onBeforeLoad: async (records: AlertEntity[]): Promise<any[]> => { // add dynamic relations
 
 				// Before the filters below: the alerts that aren't due yet still exist
