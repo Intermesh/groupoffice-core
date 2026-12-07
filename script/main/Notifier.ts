@@ -13,7 +13,7 @@ import {
 	Notifier as GOUINotifier,
 	list, store, Store, List, datasourcestore, Format, DefaultEntity, Component, Config
 } from "@intermesh/goui";
-import {jmapds, entities, principalDS} from "../index";
+import {jmapds, entities, principalDS, client} from "../index";
 
 
 export interface AlertEntity extends DefaultEntity{
@@ -100,6 +100,9 @@ export class Notifier extends Observable {
 		this.alertStore = datasourcestore({
 			dataSource:jmapds<AlertEntity>('Alert'),
 			onBeforeLoad: async (records: AlertEntity[]): Promise<any[]> => { // add dynamic relations
+
+				// Before the filters below: the alerts that aren't due yet still exist
+				void this.closeDismissedPushNotifications(records);
 
 				const promises:Promise<any>[] = [];
 				const alerts: any[] = [];
@@ -248,7 +251,43 @@ export class Notifier extends Observable {
 	 */
 	private destroyAlert(alert: AlertEntity) {
 		this.closeDesktopNotification('alert-' + alert.id);
+		void this.closePushNotifications(n => n.tag === 'alert-' + alert.id);
 		void jmapds("Alert").destroy(alert.id);
+	}
+
+	/**
+	 * Close the notifications that the service worker of the webpush module showed for the alerts of this user
+	 *
+	 * Closing them in code doesn't dismiss the alert, as the service worker only does that when the user closes them.
+	 *
+	 * @param filter which notifications to close
+	 */
+	private async closePushNotifications(filter: (n: Notification) => boolean) {
+		try {
+			const registration = await navigator.serviceWorker?.getRegistration();
+			if(!registration) {
+				return;
+			}
+			const userId = client.user.id;
+			for(const n of await registration.getNotifications()) {
+				// another user may have logged in in this browser before
+				if(n.tag?.startsWith('alert-') && n.data?.userId == userId && filter(n)) {
+					n.close();
+				}
+			}
+		} catch (e) {
+			console.warn("Couldn't close the push notifications", e);
+		}
+	}
+
+	/**
+	 * Close the push notifications of alerts that were dismissed elsewhere, like on another device
+	 *
+	 * @param records all alerts of the user
+	 */
+	private closeDismissedPushNotifications(records: AlertEntity[]) {
+		const ids = new Set(records.map(a => 'alert-' + a.id));
+		return this.closePushNotifications(n => !ids.has(n.tag));
 	}
 
 	/**
