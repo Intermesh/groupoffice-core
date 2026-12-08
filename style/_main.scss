@@ -322,6 +322,9 @@ button[data-count]::before {
 	padding: 1.6rem;
 	border-radius: 3.2rem;
 	overflow: hidden;
+	// A dropdown menu only blurs what's behind it. Tint it with the theme's layer colour, so the tiles stay readable
+	// on a light background, like a white email in the dark theme.
+	background-color: var(--bg-layer);
 	.launcher-search-field {
 		margin: .8rem;
 	}
