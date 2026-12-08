@@ -218,22 +218,33 @@ export class LoginWindow extends Window<LoginEventMap> {
 		this.otpForm = form({
 				flex: 1,
 				hidden: true,
-				handler: (form: Form) => {
-					client.auth({
-						loginToken: this.loginToken,
-						rememberLogin: this.rememberLogin,
-						authenticators: {
-							otpauthenticator: <{ code: string }>form.value
-						}
-					}).then(response => {
+				handler: async (form: Form) => {
+					let loggedIn = false;
+					try {
+						this.mask();
+						const response = await client.auth({
+							loginToken: this.loginToken,
+							rememberLogin: this.rememberLogin,
+							authenticators: {
+								otpauthenticator: <{ code: string }>form.value
+							}
+						});
+
 						switch (response.status) {
 							case 201:
-								return this.onLoginSuccess(response);
+								loggedIn = await this.onLoginSuccess(response);
+								break;
 
 							default:
 								Notifier.error(response.statusText);
 						}
-					})
+					} catch (e) {
+						Notifier.error(t("Sorry, an unexpected error occurred") + ": " + e);
+					} finally {
+						if(!loggedIn) {
+							this.unmask();
+						}
+					}
 				}
 			},
 			fieldset({
@@ -390,6 +401,8 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 	async login(form: Form) {
 
+		// Stays masked after a successful login, until the window is hidden or the page reloads
+		let loggedIn = false;
 		try {
 			this.mask();
 			const response = await client.auth(form.value);
@@ -408,7 +421,8 @@ export class LoginWindow extends Window<LoginEventMap> {
 					break;
 
 				case 201:
-					return this.onLoginSuccess(response);
+					loggedIn = await this.onLoginSuccess(response);
+					break;
 
 				default:
 					this.loginForm.findField("username")!.setInvalid(response.statusText);
@@ -418,26 +432,36 @@ export class LoginWindow extends Window<LoginEventMap> {
 		} catch (e) {
 			Notifier.error(t("Sorry, an unexpected error occurred") + ": " + e);
 		} finally {
-			this.unmask();
+			if(!loggedIn) {
+				this.unmask();
+			}
 		}
 	}
 
-	private async onLoginSuccess(response: any) {
+	/**
+	 * Authenticates the client with the session of the login response
+	 *
+	 * @return true when the user is logged in and the window is hidden or the page reloads
+	 */
+	private async onLoginSuccess(response: any): Promise<boolean> {
 		client.session = await response.json();
 		const success = await client.authenticate();
 		if(!success) {
 			Notifier.error(t("Sorry, an unexpected error occurred"));
+			return false;
 		} else {
 			// The page has the translations of the login screen. Reload for the user's own language, like the theme.
 			if(client.user.language && client.user.language != GO.lang.iso) {
 				const url = new URL(document.location.href);
 				url.searchParams.delete("lang");
 				document.location.replace(url.toString());
-				return;
+				return true;
 			}
 			//Notifier.success(t("Welcome back, {name}!").replace('{name}', client.user.displayName));
 			this.hide();
+			this.unmask();
 			this.fire("login", {});
+			return true;
 		}
 
 	}
