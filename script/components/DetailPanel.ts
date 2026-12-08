@@ -14,6 +14,7 @@ import {jmapds} from "../jmap/index.js";
 import {extjswrapper} from "./ExtJSWrapper.js";
 import {activeItem} from "../util/ActiveItem.js";
 import {FilesDetailPanel} from "./FilesDetailPanel.js";
+import {LinkDetail} from "./links/LinkDetail.js";
 
 export interface DetailPanelEventMap<EntityType extends BaseEntity = DefaultEntity> extends ComponentEventMap {
 	/**
@@ -105,7 +106,7 @@ export abstract class DetailPanel<EntityType extends BaseEntity = DefaultEntity>
 	}
 
 	protected addLinks() {
-		// this.legacyDetailView.addLinks();
+		this.scroller.items.add(...LinkDetail.getAll());
 	}
 	protected addFiles() {
 		// this.legacyDetailView.addFiles();
