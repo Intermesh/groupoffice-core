@@ -331,7 +331,11 @@ button[data-count]::before {
 
 	li:nth-child(2) {
 		max-height: 80vh;
-		overflow: auto;
+		overflow-x: hidden;
+		overflow-y: auto;
+		// Reserve the space of the vertical scrollbar in the width of the launcher. Otherwise the scrollbar takes it from
+		// the tiles and they overflow horizontally.
+		scrollbar-gutter: stable;
 	}
 
 	// 12rem, but smaller on narrow screens so the three columns, the two gaps between them and the padding of the
