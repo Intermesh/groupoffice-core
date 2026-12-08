@@ -110,16 +110,14 @@ class Entities {
 
 			const module = modules.get(entity.package, entity.module);
 
-			if(!module) {
-				console.warn("Module not found for entity: ", entity)
-				continue;
-			}
-
 			if (!entity.title) {
 				entity.title = t(entity.name);
 			}
 
-			const serverInfo = module.entities[entity.name];
+			// The server only sends the modules the user has access to. The entities of the other modules are kept,
+			// because modules like finance use the Contact store without access to the address book.
+			// getAvailable() leaves them out.
+			const serverInfo = module?.entities[entity.name];
 
 			if (serverInfo) {
 				if (!entity.supportsCustomFields) {
@@ -132,9 +130,6 @@ class Entities {
 
 				entity.isAclOwner = serverInfo.isAclOwner;
 				entity.defaultAcl = serverInfo.defaultAcl;
-			} else {
-				// Removing client entity  because it's not know by the server.
-				delete this.entities[entity.name.toLowerCase()];
 			}
 
 			entity.filters = entity.filters ?? {
