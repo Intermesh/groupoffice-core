@@ -1,5 +1,6 @@
 import {btn, Button, Component, Config, router, splitter, t} from "@intermesh/goui";
 import {activateCard} from "./MobileCards.js";
+import {SlideOutWest} from "./SlideOutWest.js";
 
 /**
  * MainThreeColumnPanel class
@@ -16,6 +17,11 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 	protected east!: East;
 
 	/**
+	 * On smaller screens the west panel slides over the center panel
+	 */
+	protected readonly slideOut: SlideOutWest;
+
+	/**
 	 * Constructor
 	 *
 	 * @param idAndRoute Used for state saving and also as the route to the main panel
@@ -28,6 +34,7 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 		this.stateId = "main-3-col-" + idAndRoute
 
 		this.cls = "hbox fit main-3-col";
+		this.slideOut = new SlideOutWest(this, true);
 	}
 
 	/**
@@ -54,7 +61,7 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 		this.center.el.classList.add("active");
 
 		this.west = west;
-		this.west.el.classList.add("west");
+		this.slideOut.west = west;
 		this.west.stateId = this.stateId + "-west";
 		this.west.stateId = "west";
 
@@ -74,13 +81,6 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 		}
 
 		this.east.el.classList.add("east");
-
-		// On smaller screens the west panel opens on top of the center panel. A click next to it closes it.
-		this.el.addEventListener("pointerdown", e => {
-			if (this.isWestOverlay() && !this.west.el.contains(e.target as Node)) {
-				this.activatePanel(this.center);
-			}
-		});
 
 		this.items.add(
 			this.west,
@@ -134,15 +134,7 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 	 * @protected
 	 */
 	protected showWestButton(cfg: Config<Button> = {}) {
-		return btn({
-			...cfg,
-			cls: "small for-medium-device",
-			title: t("Show sidebar"),
-			icon: "menu",
-			handler: (button, ev) => {
-				this.activatePanel(this.west);
-			}
-		})
+		return this.slideOut.openButton({...cfg, cls: "small"});
 	}
 
 
@@ -183,15 +175,12 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 	 * @protected
 	 */
 	protected hideWestButton() {
-		return btn({
-			cls: "small for-medium-device",
-			title: t("Close sidebar"),
-			icon: "close",
-			handler: (button, ev) => {
-				this.activatePanel(this.center);
+		return this.slideOut.closeButton({
+			cls: "small",
+			handler: () => {
 				router.setPath(this.id);
 			}
-		})
+		});
 	}
 
 
@@ -274,23 +263,12 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 
 
 	/**
-	 * Check if the west panel is open on top of the center panel, as on smaller screens
-	 */
-	private isWestOverlay(): boolean {
-		return this.west.el.classList.contains("active") && getComputedStyle(this.west.el).position == "absolute";
-	}
-
-	/**
 	 * Activate the given panel
 	 *
 	 * @param active
 	 */
 	public activatePanel(active: Component) {
 
-		if(active.hidden) {
-			active.hidden = false;
-			active.saveState();
-		}
 		activateCard(active);
 
 	}

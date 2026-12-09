@@ -1,4 +1,5 @@
 import {btn, Button, Component, Config, t} from "@intermesh/goui";
+import {activateCard} from "./MobileCards.js";
 
 /**
  * Lets the west panel of a container slide over the rest of it, like the west panel of {@link MainThreeColumnPanel}
@@ -56,10 +57,10 @@ export class SlideOutWest {
 	}
 
 	/**
-	 * Slide the panel in
+	 * Slide the panel in. It also shows the panel when the user hid it on a larger screen.
 	 */
 	public open() {
-		this.west.el.classList.add("active");
+		activateCard(this.west);
 	}
 
 	/**
@@ -79,27 +80,31 @@ export class SlideOutWest {
 	/**
 	 * A button that opens the panel, for next to the rest
 	 *
-	 * @param cfg For example another icon and title
+	 * @param cfg For example another icon and title. A handler runs after the panel opened.
 	 */
 	public openButton(cfg: Config<Button> = {}): Button {
-		return btn({
-			icon: "menu",
-			title: t("Show sidebar"),
-			...cfg,
-			cls: this.deviceCls + (cfg.cls ? " " + cfg.cls : ""),
-			handler: () => this.open()
-		});
+		return this.button(cfg, {icon: "menu", title: t("Show sidebar")}, () => this.open());
 	}
 
 	/**
 	 * A button that closes the panel, for in the panel
+	 *
+	 * @param cfg A handler runs after the panel closed.
 	 */
-	public closeButton(): Button {
+	public closeButton(cfg: Config<Button> = {}): Button {
+		return this.button(cfg, {icon: "close", title: t("Close sidebar")}, () => this.close());
+	}
+
+	private button(cfg: Config<Button>, defaults: Config<Button>, action: () => void): Button {
+		const handler = cfg.handler;
 		return btn({
-			cls: this.deviceCls,
-			icon: "close",
-			title: t("Close sidebar"),
-			handler: () => this.close()
+			...defaults,
+			...cfg,
+			cls: this.deviceCls + (cfg.cls ? " " + cfg.cls : ""),
+			handler: (button, ev) => {
+				action();
+				handler?.call(button, button, ev);
+			}
 		});
 	}
 }
