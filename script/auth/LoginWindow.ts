@@ -12,6 +12,7 @@ import {
 	Form,
 	menu,
 	Notifier,
+	root,
 	t,
 	tbar,
 	textfield,
@@ -135,9 +136,8 @@ export class LoginWindow extends Window<LoginEventMap> {
 		})
 
 		this.loginForm = form({
-				handler: (form: Form) => {
-					this.login(form);
-				}
+				// The form masks itself while logging in
+				handler: (form: Form) => this.login(form)
 			},
 
 			this.signinButtonFieldSet = fieldset({hidden: true, cls: "flow border-bottom"}),
@@ -218,10 +218,9 @@ export class LoginWindow extends Window<LoginEventMap> {
 		this.otpForm = form({
 				flex: 1,
 				hidden: true,
+				// The form masks itself while logging in
 				handler: async (form: Form) => {
-					let loggedIn = false;
 					try {
-						this.mask();
 						const response = await client.auth({
 							loginToken: this.loginToken,
 							rememberLogin: this.rememberLogin,
@@ -232,7 +231,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 						switch (response.status) {
 							case 201:
-								loggedIn = await this.onLoginSuccess(response);
+								await this.onLoginSuccess(response);
 								break;
 
 							default:
@@ -240,10 +239,6 @@ export class LoginWindow extends Window<LoginEventMap> {
 						}
 					} catch (e) {
 						Notifier.error(t("Sorry, an unexpected error occurred") + ": " + e);
-					} finally {
-						if(!loggedIn) {
-							this.unmask();
-						}
 					}
 				}
 			},
@@ -401,10 +396,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 	async login(form: Form) {
 
-		// Stays masked after a successful login, until the window is hidden or the page reloads
-		let loggedIn = false;
 		try {
-			this.mask();
 			const response = await client.auth(form.value);
 
 			switch (response.status) {
@@ -421,7 +413,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 					break;
 
 				case 201:
-					loggedIn = await this.onLoginSuccess(response);
+					await this.onLoginSuccess(response);
 					break;
 
 				default:
@@ -431,22 +423,26 @@ export class LoginWindow extends Window<LoginEventMap> {
 			}
 		} catch (e) {
 			Notifier.error(t("Sorry, an unexpected error occurred") + ": " + e);
-		} finally {
-			if(!loggedIn) {
-				this.unmask();
-			}
 		}
 	}
 
 	/**
 	 * Authenticates the client with the session of the login response
 	 *
+	 * The page shows the loading spinner instead of the window while the user's data loads. It stays until the page
+	 * reloads or the web client has opened its first page.
+	 *
 	 * @return true when the user is logged in and the window is hidden or the page reloads
 	 */
 	private async onLoginSuccess(response: any): Promise<boolean> {
+		root.mask(undefined, 0);
+		this.hide();
+
 		client.session = await response.json();
 		const success = await client.authenticate();
 		if(!success) {
+			root.unmask();
+			this.show();
 			Notifier.error(t("Sorry, an unexpected error occurred"));
 			return false;
 		} else {
@@ -458,8 +454,6 @@ export class LoginWindow extends Window<LoginEventMap> {
 				return true;
 			}
 			//Notifier.success(t("Welcome back, {name}!").replace('{name}', client.user.displayName));
-			this.hide();
-			this.unmask();
 			this.fire("login", {});
 			return true;
 		}

@@ -68,13 +68,14 @@ class AuthManager extends Observable<AuthManagerEventMap> {
 
 		this._requireLogin = new Promise(async (resolve) => {
 
-			root.mask();
+			// The loading spinner shows until the web client has opened its first page and unmasks it
+			root.mask(undefined, 0);
 
 			await client.authenticate();
 
-			root.unmask();
-
 			while(!client.isLoggedIn()) {
+				root.unmask();
+				// The login window masks the page again when the user logged in
 				await this.showLogin();
 			}
 
