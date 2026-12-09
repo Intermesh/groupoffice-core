@@ -1,4 +1,5 @@
 import {btn, Button, CardContainer, CardMenu, cardmenu, comp, Component, t, tbar, ToolbarItems} from "@intermesh/goui";
+import {activateCard} from "../../components/MobileCards.js";
 
 /**
  * Layout of the user and system settings windows: a menu with the pages and the active page with a toolbar below it.
@@ -57,8 +58,7 @@ export class SettingsLayout extends Component {
 	 * Show the active page instead of the menu on small devices. On larger devices both are always visible.
 	 */
 	public showPage() {
-		this.menu.el.classList.remove("active");
-		this.page.el.classList.add("active");
+		activateCard(this.page);
 		this.updatePageTitle();
 	}
 
@@ -66,8 +66,7 @@ export class SettingsLayout extends Component {
 	 * Show the menu instead of the active page on small devices
 	 */
 	public showMenu() {
-		this.page.el.classList.remove("active");
-		this.menu.el.classList.add("active");
+		activateCard(this.menu);
 	}
 
 	private updatePageTitle() {

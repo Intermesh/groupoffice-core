@@ -1,4 +1,5 @@
 import {btn, Button, Component, Config, router, splitter, t} from "@intermesh/goui";
+import {activateCard} from "./MobileCards.js";
 
 /**
  * MainThreeColumnPanel class
@@ -286,13 +287,11 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 	 */
 	public activatePanel(active: Component) {
 
-		active.parent?.items.forEach(c => c.el.classList.remove("active"))
-
 		if(active.hidden) {
 			active.hidden = false;
 			active.saveState();
 		}
-		active.el.classList.add("active");
+		activateCard(active);
 
 	}
 }
