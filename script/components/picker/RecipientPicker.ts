@@ -10,6 +10,7 @@ import {
 	DataSourceStore,
 	datasourcestore,
 	EntityID,
+	h3,
 	splitter,
 	t,
 	Table,
@@ -20,6 +21,7 @@ import {
 import {groupDS, principalDS} from "../../auth/index.js";
 import {ExtJSWrapper} from "../ExtJSWrapper.js";
 import {jmapds} from "../../jmap/index.js";
+import {activateCard} from "../MobileCards.js";
 
 
 interface RecipientPickerComponent extends Component {
@@ -273,7 +275,8 @@ export class UserPicker extends Component implements RecipientPickerComponent {
 	constructor() {
 		super();
 
-		this.cls = "fit hbox";
+		// On small devices the users show first and a button above them opens the groups to filter on
+		this.cls = "fit hbox mobile-cards";
 		this.title = t("Users");
 
 		this.table = new UserTable()
@@ -284,12 +287,34 @@ export class UserPicker extends Component implements RecipientPickerComponent {
 			void this.table.store.setFilter("groupId", groupIds.length ? {groupId: groupIds} : undefined).load();
 		})
 
+		let groups: Component, users: Component;
+
 		this.items.add(
-			comp({cls: "scroll bg-lowest", width: 300}, groupTable),
+			groups = comp({cls: "vbox", width: 300},
+				tbar({cls: "for-small-device border-bottom"},
+					btn({
+						icon: "arrow_back",
+						title: t("Back"),
+						handler: () => activateCard(users)
+					}),
+					h3(t("Groups"))
+				),
+				comp({flex: 1, cls: "scroll bg-lowest"}, groupTable)
+			),
 			splitter({
 				resizeComponent: s => s.previousSibling()!
 			}),
-			comp({flex: 1, cls: "scroll bg-lowest"}, this.table),
+			users = comp({flex: 1, cls: "vbox active"},
+				tbar({cls: "for-small-device border-bottom"},
+					"->",
+					btn({
+						icon: "group",
+						text: t("Groups"),
+						handler: () => activateCard(groups)
+					})
+				),
+				comp({flex: 1, cls: "scroll bg-lowest"}, this.table)
+			)
 		)
 	}
 
