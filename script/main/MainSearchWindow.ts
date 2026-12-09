@@ -1,4 +1,4 @@
-import {t, Window} from "@intermesh/goui";
+import {btn, t, Window} from "@intermesh/goui";
 import {SelectSearchPanel} from "../components/links/index.js";
 import {entities} from "../Entities.js";
 
@@ -20,6 +20,14 @@ export class MainSearchWindow extends Window {
 		this.items.add(
 			this.selectSearchPanel = new SelectSearchPanel()
 		);
+
+		// The window has no header and fills the screen of a phone, where there is no overlay to click next to it
+		this.selectSearchPanel.searchToolbar.items.insert(0, btn({
+			cls: "for-small-device",
+			icon: "arrow_back",
+			title: t("Close"),
+			handler: () => this.close()
+		}));
 
 		this.selectSearchPanel.resultTable.on("rowclick", ({storeIndex}) => {
 			const record = this.selectSearchPanel.resultTable.store.get(storeIndex);
