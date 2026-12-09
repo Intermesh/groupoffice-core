@@ -15,7 +15,7 @@ import {
 import {entityttypeable} from "../EntityTypeTable";
 import {Search, searchDS} from "../../model/Link";
 import {entities} from "../../Entities";
-import {activateCard} from "../MobileCards.js";
+import {SlideOutWest} from "../SlideOutWest.js";
 
 
 export  interface SelectSearchPanelEventMap extends ComponentEventMap {
@@ -70,8 +70,7 @@ export class SelectSearchPanel extends Component<SelectSearchPanelEventMap> {
 	constructor(protected multiSelect: boolean = true) {
 		super();
 
-		// On small devices the results show first and a button above them opens the types to search in
-		this.cls = "hbox fit mobile-cards";
+		this.cls = "hbox fit";
 		this.flex = 1;
 
 		this.resultTable = this.createTable();
@@ -98,22 +97,19 @@ export class SelectSearchPanel extends Component<SelectSearchPanelEventMap> {
 			})
 		}
 
-		let types: Component, results: Component;
+		// On small devices the types to search in slide over the results
+		const slideOut = new SlideOutWest(this);
 
 		this.items.add(
-			types = comp({cls: "vbox border-right", width: 180},
+			slideOut.west = comp({cls: "vbox border-right", width: 180},
 				tbar({cls: "border-bottom"},
-					btn({
-						cls: "for-small-device",
-						icon: "arrow_back",
-						title: t("Back"),
-						handler: () => activateCard(results)
-					}),
 					checkbox({
 						label: t("Select all")
 					}).on("change", ({newValue}) => {
 						newValue ? this.entityTypeTable.rowSelection!.selectAll() : this.entityTypeTable.rowSelection!.clear()
-					})
+					}),
+					"->",
+					slideOut.closeButton()
 				),
 				comp({cls: "fit scroll", flex: 1},
 					this.entityTypeTable = entityttypeable({
@@ -134,7 +130,7 @@ export class SelectSearchPanel extends Component<SelectSearchPanelEventMap> {
 				)
 			),
 
-			results = comp({flex: 1, cls: "vbox active"},
+			comp({flex: 1, cls: "vbox"},
 				this.searchToolbar = tbar({cls: "border-bottom"},
 					this.searchField = textfield({
 						flex: 1,
@@ -179,12 +175,7 @@ export class SelectSearchPanel extends Component<SelectSearchPanelEventMap> {
 
 							})
 						}),
-					btn({
-						cls: "for-small-device",
-						icon: "filter_list",
-						title: t("Types"),
-						handler: () => activateCard(types)
-					})
+					slideOut.openButton({icon: "filter_list", title: t("Types")})
 					),
 				comp({
 						flex: 1,

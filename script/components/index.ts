@@ -7,6 +7,7 @@ export * from './FilesButton.js';
 export * from './FilesDetailPanel.js';
 export * from './MainThreeColumnPanel.js';
 export * from './MobileCards.js';
+export * from './SlideOutWest.js';
 export * from './form/index.js';
 export * from './picker/index.js';
 export * from './emailtemplate/index';
