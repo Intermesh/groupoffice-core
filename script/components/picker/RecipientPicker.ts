@@ -166,6 +166,12 @@ export class RecipientPicker extends Window<RecipientPickerEventMap> {
 
 		this.title = t("Select people");
 
+		// A closed window keeps its children. Destroy the ExtJS panels, or their drag and drop targets stay registered,
+		// like the split bar of the address book, and break later drags.
+		this.on("close", () => {
+			this.findChildrenByType(ExtJSWrapper).forEach(w => w.extJSComp.destroy());
+		});
+
 		let addAllBtn: Button;
 
 		this.items.add(
