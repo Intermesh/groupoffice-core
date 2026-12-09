@@ -1,3 +1,4 @@
+import './Spinner.js';
 import './LangLoader.js';
 
 export * from './auth/index.js';

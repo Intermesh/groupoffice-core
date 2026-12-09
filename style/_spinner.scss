@@ -1,0 +1,59 @@
+@use '@intermesh/goui/style/util';
+
+// The loading spinner of GroupOffice (script/Spinner.ts): its icon, dimmed, of which the heads bounce one by one and
+// then pause
+.goui-mask .go-spinner {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: util.dp(64);
+	height: util.dp(64);
+	margin-top: util.dp(-32);
+	margin-left: util.dp(-32);
+	overflow: visible;
+	fill: white;
+	opacity: .6;
+
+	.head {
+		animation: go-spinner-bounce 1.6s infinite;
+
+		&:nth-of-type(2) {
+			animation-delay: .15s;
+		}
+
+		&:nth-of-type(3) {
+			animation-delay: .3s;
+		}
+	}
+}
+
+// A bounce takes the first quarter of the animation. The rest is the pause after the last head.
+@keyframes go-spinner-bounce {
+	0% {
+		transform: translateY(0);
+		animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+	}
+	12.5% {
+		transform: translateY(-4px);
+		animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+	}
+	25%, 100% {
+		transform: translateY(0);
+	}
+}
+
+// The heads fade one by one instead
+@keyframes go-spinner-fade {
+	0%, 25%, 100% {
+		opacity: 1;
+	}
+	12.5% {
+		opacity: .3;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.goui-mask .go-spinner .head {
+		animation-name: go-spinner-fade;
+	}
+}
