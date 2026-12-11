@@ -26,10 +26,14 @@ export class Markdown {
 	 * @param markdown
 	 */
 	public static toHtml(markdown: string): string {
-		const fragment = DOMPurify.sanitize(marked.parse(markdown, {gfm: true, breaks: true}), {
+		const fragment = DOMPurify.sanitize(marked.parse(markdown, {gfm: true, breaks: true, async: false}), {
 			...Markdown.sanitizeConfig,
 			RETURN_DOM_FRAGMENT: true
 		});
+
+		if (!fragment) {
+			return "";
+		}
 
 		fragment.querySelectorAll("img").forEach(Markdown.styleImage);
 
