@@ -21,7 +21,7 @@ import {
 	WindowEventMap
 } from "@intermesh/goui";
 import {RegisterForm} from "./RegisterForm.js";
-import {client, ForgottenData} from "../jmap/index.js";
+import {client, ForgottenData, LoginData} from "../jmap/index.js";
 
 export interface LoginEventMap extends WindowEventMap {
 	cancel: {}
@@ -36,7 +36,18 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 	private otpForm!: Form;
 
+	/**
+	 * Asks for a new password when the server requires the user to change it (the "forcepasswordchange" authenticator)
+	 */
+	private passwordForm!: Form;
+
 	private loginToken = "";
+
+	/**
+	 * The password of the first step. The server needs it as the current password when the user must change it. Only
+	 * kept until the login is complete or cancelled.
+	 */
+	private loginPassword = "";
 
 	/**
 	 * The "Remember my login" choice of the first step. The server creates the remember me login on the request that
@@ -220,25 +231,9 @@ export class LoginWindow extends Window<LoginEventMap> {
 				hidden: true,
 				// The form masks itself while logging in
 				handler: async (form: Form) => {
-					try {
-						const response = await client.auth({
-							loginToken: this.loginToken,
-							rememberLogin: this.rememberLogin,
-							authenticators: {
-								otpauthenticator: <{ code: string }>form.value
-							}
-						});
-
-						switch (response.status) {
-							case 201:
-								await this.onLoginSuccess(response);
-								break;
-
-							default:
-								Notifier.error(response.statusText);
-						}
-					} catch (e) {
-						Notifier.error(t("Sorry, an unexpected error occurred") + ": " + e);
+					const failure = await this.authenticateStep({otpauthenticator: <{ code: string }>form.value});
+					if (failure) {
+						Notifier.error(failure.statusText);
 					}
 				}
 			},
@@ -273,8 +268,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 					type: "button",
 					text: t("Cancel"),
 					handler: () => {
-						this.close();
-						this.fire("cancel", {});
+						this.cancelSecondStep();
 					}
 				}),
 				comp({
@@ -288,7 +282,9 @@ export class LoginWindow extends Window<LoginEventMap> {
 			)
 		);
 
-		this.cardContainer = cards({flex: 1}, this.loginCard, this.otpForm);
+		this.passwordForm = this.createPasswordForm();
+
+		this.cardContainer = cards({flex: 1}, this.loginCard, this.otpForm, this.passwordForm);
 
 		// Only shown when the window is maximized, on mobile devices. See the login-logo class in style/_main.scss.
 		this.items.add(comp({cls: "login-logo"}), this.cardContainer);
@@ -390,6 +386,161 @@ export class LoginWindow extends Window<LoginEventMap> {
 		this.registerForm.findField("displayName")!.focus();
 	}
 
+	/**
+	 * The form that asks for a new password, for the "forcepasswordchange" authenticator
+	 */
+	private createPasswordForm(): Form {
+		return form({
+				flex: 1,
+				hidden: true,
+				// The form masks itself while logging in
+				handler: async (form: Form) => {
+					const password = form.findField("password")!,
+						confirm = form.findField("confirmPassword")!;
+
+					if (password.value != confirm.value) {
+						confirm.setInvalid(t("The passwords didn't match"));
+						return;
+					}
+
+					const failure = await this.authenticateStep({
+						forcepasswordchange: {
+							password: password.value as string,
+							currentPassword: this.loginPassword
+						}
+					});
+
+					if (failure) {
+						// For example "You must choose a different password" or a password that is too short
+						const errors = Object.values<any>(failure.errors?.forcepasswordchange ?? {});
+						password.setInvalid(errors[0]?.description || failure.statusText);
+					}
+				}
+			},
+			fieldset({
+					flex: "1",
+					cls: "flow scroll"
+				},
+				comp({
+					tagName: "p",
+					text: t("You must change your password before you can continue.")
+				}),
+
+				textfield({
+					label: t("New password"),
+					type: "password",
+					name: "password",
+					autocomplete: "new-password",
+					required: true
+				}),
+
+				textfield({
+					label: t("Confirm password"),
+					type: "password",
+					name: "confirmPassword",
+					autocomplete: "new-password",
+					required: true
+				})
+			),
+
+			tbar({},
+				btn({
+					type: "button",
+					text: t("Cancel"),
+					handler: () => {
+						this.cancelSecondStep();
+					}
+				}),
+				comp({
+					flex: 1
+				}),
+
+				btn({
+					type: "submit",
+					text: t("Change password")
+				})
+			)
+		);
+	}
+
+	/**
+	 * Shows the form of the next authenticator the server requires, like a one time code or a new password
+	 *
+	 * @param authenticators The ids of the authenticators that are still required, from the response of auth.php
+	 */
+	private showStep(authenticators: string[]) {
+		let card: Form | undefined;
+
+		switch (authenticators[0]) {
+			case "otpauthenticator":
+				card = this.otpForm;
+				break;
+
+			case "forcepasswordchange":
+				card = this.passwordForm;
+				break;
+		}
+
+		if (!card) {
+			// An authenticator of a module without a form in this login window. Don't ask for something else instead.
+			this.loginPassword = "";
+			this.loginCard.show();
+			Notifier.error(t("Sorry, an unexpected error occurred") + ": " + authenticators.join(", "));
+			return;
+		}
+
+		card.reset();
+		card.show();
+		card.focus();
+		this.center();
+	}
+
+	/**
+	 * Sends the value of a second login step
+	 *
+	 * Completes the login when it was the last step and shows the form of the next step when the server requires more.
+	 *
+	 * @return The status text and the validation errors per authenticator when the step failed
+	 */
+	private async authenticateStep(authenticators: LoginData["authenticators"]): Promise<{statusText: string, errors?: Record<string, any>} | undefined> {
+		try {
+			const response = await client.auth({
+				loginToken: this.loginToken,
+				rememberLogin: this.rememberLogin,
+				authenticators
+			});
+
+			switch (response.status) {
+				case 201:
+					await this.onLoginSuccess(response);
+					return undefined;
+
+				case 200:
+					// This step passed, but another one is required
+					this.showStep((await response.json()).authenticators ?? []);
+					return undefined;
+
+				case 400:
+					const data = await response.json().catch(() => ({}));
+					return {statusText: response.statusText, errors: data.errors};
+
+				default:
+					return {statusText: response.statusText};
+			}
+		} catch (e) {
+			return {statusText: t("Sorry, an unexpected error occurred") + ": " + e};
+		}
+	}
+
+	/**
+	 * Cancels the login after the first step
+	 */
+	private cancelSecondStep() {
+		this.loginPassword = "";
+		this.close();
+		this.fire("cancel", {});
+	}
+
 	focus(o?: FocusOptions) {
 		this.loginForm.focus(o);
 	}
@@ -401,15 +552,11 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 			switch (response.status) {
 				case 200:
-					response.json().then((responseData: any) => {
-
-						this.loginToken = responseData.loginToken;
-						this.rememberLogin = !!form.value.rememberLogin;
-						//this.loginForm.hide();
-						this.otpForm.show();
-						this.otpForm.focus();
-						this.center();
-					});
+					const responseData = await response.json();
+					this.loginToken = responseData.loginToken;
+					this.rememberLogin = !!form.value.rememberLogin;
+					this.loginPassword = form.value.password;
+					this.showStep(responseData.authenticators ?? []);
 					break;
 
 				case 201:
@@ -435,6 +582,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 	 * @return true when the user is logged in and the window is hidden or the page reloads
 	 */
 	private async onLoginSuccess(response: any): Promise<boolean> {
+		this.loginPassword = "";
 		root.mask(undefined, 0);
 		this.hide();
 

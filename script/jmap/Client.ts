@@ -37,6 +37,13 @@ export interface LoginData {
 	authenticators?: {
 		otpauthenticator?: {
 			code: string
+		} | undefined,
+		/**
+		 * The new password when the user must change it. currentPassword is the password of the first login step.
+		 */
+		forcepasswordchange?: {
+			password: string,
+			currentPassword: string
 		} | undefined
 	}
 }
