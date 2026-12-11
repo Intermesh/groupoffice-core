@@ -1,6 +1,7 @@
 import {Avatar, BaseEntity, ClassTypeOf, Component, EntityID, Field, MaterialIcon, router, t, translate} from "@intermesh/goui";
 import {client, JmapDataSource} from "./jmap/index.js";
 import {entities, Entity, EntityRelation} from "./Entities.js";
+import {onExtReady} from "./util/ExtReady.js";
 import {User} from "./auth";
 import {DetailPanel} from "./components/DetailPanel.js";
 import {LanguageField} from "./components/form/LanguageField.js";
@@ -747,7 +748,7 @@ class Modules {
 	 * the user has no access to.
 	 */
 	private addLegacyMainPanel(config: ModuleConfig<any>) {
-		Ext.onReady(() => {
+		onExtReady(() => {
 			const mod = this.get(config.package, config.name);
 			if(!mod || !mod.enabled || !mod.userRights.mayRead) {
 				return;

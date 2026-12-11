@@ -21,6 +21,7 @@ import {
 	Window
 } from "@intermesh/goui";
 import {entities} from "../Entities.js";
+import {onExtReady} from "../util/ExtReady.js";
 import {extjswrapper, ExtJSWrapper} from "../components/ExtJSWrapper.js";
 import {MainSearchWindow} from "./MainSearchWindow.js";
 import {client} from "../jmap/index.js";
@@ -759,7 +760,7 @@ class Main extends Component<MainPanelEventMap> {
 
 	public addLegacyPanel(pkg:string, module:string, title: string, panelClass:any, panelConfig?:any) {
 
-		Ext.onReady(() => {
+		onExtReady(() => {
 
 			if(!panelConfig) {
 				panelConfig = {};
@@ -797,7 +798,7 @@ class Main extends Component<MainPanelEventMap> {
 					});
 				}
 			})
-		}, this, {delay:0})
+		}, true);
 	}
 
 	/**
