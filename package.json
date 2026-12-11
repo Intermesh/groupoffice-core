@@ -1,7 +1,7 @@
 {
   "type": "module",
   "devDependencies": {
-    "sass": "latest",
+    "sass": "^1.109.0",
     "typescript": "5.9.x"
   },
   "scripts": {
@@ -17,12 +17,12 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@fortaine/fetch-event-source": "latest",
-    "chart.js": "latest",
-    "dompurify": "latest",
-    "easymde": "latest",
-    "ical.js": "latest",
-    "marked": "latest"
+    "@fortaine/fetch-event-source": "^3.0.6",
+    "chart.js": "^4.6.3",
+    "dompurify": "^3.5.1",
+    "easymde": "^2.21.0",
+    "ical.js": "^2.2.1",
+    "marked": "^18.4.1"
   },
   "author": "Intermesh",
   "license": "LGPL-3.0-or-later",
