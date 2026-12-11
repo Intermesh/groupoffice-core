@@ -1,4 +1,4 @@
-import {BaseEntity, ClassTypeOf, Component, EntityID, Field, MaterialIcon, router, t, translate} from "@intermesh/goui";
+import {Avatar, BaseEntity, ClassTypeOf, Component, EntityID, Field, MaterialIcon, router, t, translate} from "@intermesh/goui";
 import {client, JmapDataSource} from "./jmap/index.js";
 import {entities, Entity, EntityRelation} from "./Entities.js";
 import {User} from "./auth";
@@ -368,6 +368,7 @@ class Modules {
 		document.title = capabilities.title;
 
 		this.applyCustomStyle(capabilities.settings);
+		this.removeAvatarColor(capabilities.settings);
 
 		const gouiModules = capabilities.modules.filter((m:any) => {
 			return m.entry;
@@ -396,6 +397,15 @@ class Modules {
 		if(themeColor && settings.primaryColor) {
 			themeColor.content = "#" + settings.primaryColor;
 		}
+	}
+
+	/**
+	 * Avatars don't use the main colour, which is the colour of the header. go.util.avatar() in ExtJS does the same,
+	 * so a person has the same colour in both views.
+	 */
+	private removeAvatarColor(settings:any) {
+		const primaryColor = settings.primaryColor || "0277BD";
+		Avatar.colors = Avatar.colors.filter(c => c !== primaryColor);
 	}
 
 	private printCustomStyle(settings:any, theme = 'Color') {
