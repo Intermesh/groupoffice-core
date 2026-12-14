@@ -57,6 +57,9 @@ export abstract class MainThreeColumnPanel<West extends Component = Component, C
 			this.center.width = 500;
 		}
 
+		// the class makes it fill the screen on small devices, see .main-3-col in _layout.scss of GOUI
+		this.center.el.classList.add("center");
+
 		//center is active by default
 		this.center.el.classList.add("active");
 
