@@ -69,7 +69,8 @@ export class TableTitle extends Component implements StoreComponent {
 	}
 
 	onStoreLoad(ev: StoreEventMap<StoreRecord>["load"] & { target: Store }): void {
-		this.count = this._store!.total + " " + this.countEntityText;
+		// A store filled with loadData() instead of a query has no total
+		this.count = (this._store!.total ?? this._store!.count()) + " " + this.countEntityText;
 	}
 
 	onStoreLoadException(ev: StoreEventMap<StoreRecord>["loadexception"] & { target: Store }): void {
