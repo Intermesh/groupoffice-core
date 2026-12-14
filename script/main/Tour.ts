@@ -18,6 +18,14 @@ export interface TourStep {
 		text: string
 		href: string
 	}
+	/**
+	 * Called when the step shows, before the card is positioned. Use it to show a target that is hidden at the moment.
+	 */
+	onShow?: () => void
+	/**
+	 * Called when the tour goes to another step or ends
+	 */
+	onHide?: () => void
 }
 
 /**
@@ -52,6 +60,8 @@ export class Tour {
 
 	private index = 0;
 	private running = false;
+	/** The step on the screen, so its onHide() is called when it goes */
+	private shownStep?: TourStep;
 
 	private readonly onKeyDown = (e: KeyboardEvent) => this.keyDown(e);
 	private readonly onResize = () => this.position();
@@ -119,6 +129,9 @@ export class Tour {
 		}
 		this.running = false;
 
+		this.shownStep?.onHide?.();
+		this.shownStep = undefined;
+
 		document.removeEventListener("keydown", this.onKeyDown, true);
 		window.removeEventListener("resize", this.onResize);
 
@@ -143,6 +156,10 @@ export class Tour {
 		}
 		this.index = index;
 		const step = this.steps[index];
+
+		this.shownStep?.onHide?.();
+		this.shownStep = step;
+		step.onShow?.();
 
 		this.iconEl.text = step.icon ?? "tour";
 		this.titleEl.text = step.title;

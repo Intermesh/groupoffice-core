@@ -228,7 +228,10 @@ class Main extends Component<MainPanelEventMap> {
 				target: () => this.notifier.btn.el,
 				icon: "notifications",
 				title: t("Notifications"),
-				text: t("Reminders and other alerts show up here.")
+				text: t("Reminders and other alerts show up here."),
+				// the button is hidden when there are no notifications
+				onShow: () => this.notifier.keepButtonVisible = true,
+				onHide: () => this.notifier.keepButtonVisible = false
 			},
 			{
 				target: () => this.avatarEl,

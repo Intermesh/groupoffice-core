@@ -89,6 +89,7 @@ export class Notifier extends Observable {
 	private notificationRenderers: {[entityType:string]: (alert:any, closeFn: ()=>void) => Promise<INotification | undefined> | INotification | undefined} = {};
 	private nextTriggerIntervalId?: any
 	private lastCount: number = 0;
+	private _keepButtonVisible = false;
 	/** IDs of the alerts that were in the panel, see showNewAlerts() */
 	private readonly shownAlertIds = new Set<string>();
 	private alertsLoaded = false;
@@ -373,12 +374,28 @@ export class Notifier extends Observable {
 			this.playSound('reminder');
 		}
 		this.btn.el.dataset.count = ''+(c>0?c:'');
+		this.lastCount = c;
 		// nothing to show, so the button and the panel go away
-		this.btn.hidden = c <= 0;
+		this.updateButton();
 		if(c <= 0) {
 			this.panel.hide();
 		}
-		this.lastCount = c;
+	}
+
+	/**
+	 * Shows the button also when there are no notifications, like while the tour points at it
+	 */
+	set keepButtonVisible(keep: boolean) {
+		this._keepButtonVisible = keep;
+		this.updateButton();
+	}
+
+	get keepButtonVisible(): boolean {
+		return this._keepButtonVisible;
+	}
+
+	private updateButton() {
+		this.btn.hidden = this.lastCount <= 0 && !this._keepButtonVisible;
 	}
 
 	private add(msg: INotification) {

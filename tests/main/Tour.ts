@@ -140,6 +140,43 @@ describe("Tour class", () => {
 		});
 	});
 
+	describe("onShow and onHide", () => {
+		const hookSteps = (log: string[]) => [
+			{title: "Welcome", text: "First"},
+			{title: "Bell", text: "Second", onShow: () => log.push("show"), onHide: () => log.push("hide")},
+			{title: "Done", text: "Last"}
+		];
+
+		it("Calls onShow when the step shows and onHide when the tour goes to another step", function () {
+			const log: string[] = [];
+			const tour = new Tour(hookSteps(log));
+			tour.start();
+			expect(log).to.deep.equal([]);
+
+			key("ArrowRight");
+			expect(log).to.deep.equal(["show"]);
+
+			key("ArrowRight");
+			expect(log).to.deep.equal(["show", "hide"]);
+
+			key("ArrowLeft");
+			key("ArrowLeft");
+			expect(log).to.deep.equal(["show", "hide", "show", "hide"]);
+
+			tour.end();
+		});
+
+		it("Calls onHide when the tour ends on the step", function () {
+			const log: string[] = [];
+			const tour = new Tour(hookSteps(log));
+			tour.start();
+			key("ArrowRight");
+
+			key("Escape");
+			expect(log).to.deep.equal(["show", "hide"]);
+		});
+	});
+
 	describe("position", () => {
 		it("Shows a step in the centre when its target isn't visible", function () {
 			// jsdom has no layout, so every element has an empty rectangle
