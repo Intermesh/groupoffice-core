@@ -24,6 +24,12 @@ body#goui {
 }
 
 .main-container {
+	// The modules get their own stacking context, so a z-index inside a module, like the 300 of the panels of a three
+	// column layout on a phone, can't put it above the notifications panel or a window.
+	.main-cards {
+		isolation: isolate;
+	}
+
 	.header {
 		background-color: var(--c-header-bg);
 		position:relative;

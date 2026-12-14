@@ -99,7 +99,8 @@ class Main extends Component<MainPanelEventMap> {
 		this.stateId = "groupoffice-main";
 
 		this.container = cards({
-			flex: 1
+			flex: 1,
+			cls: "main-cards"
 		});
 
 		this.menu = cardmenu({
