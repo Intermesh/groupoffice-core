@@ -1,4 +1,4 @@
-import {btn, column, DataSourceStore, datasourcestore, menu, t, Table} from "@intermesh/goui";
+import {btn, column, DataSourceStore, datasourcestore, menu, menucolumn, t, Table} from "@intermesh/goui";
 import {EmailTemplate, emailTemplateDS} from "./index";
 import {JmapDataSource} from "../../jmap";
 import {EmailTemplateDialog} from "./EmailTemplateDialog";
@@ -29,46 +29,40 @@ export class EmailTemplateTable extends Table<DataSourceStore<JmapDataSource<Ema
 				width: 90,
 				sortable: true,
 			}),
-			column({
+			menucolumn({
 				id: "key",
-				header: "",
-				sticky: true,
-				width: 50,
-				renderer: (v, record) => {
-					const id = record.id;
-					return btn({
-						icon: "more_vert",
-						menu: menu({},
-							btn({
-								text: t("Edit"),
-								icon: "edit",
-								handler: () => {
-									const dlg = new EmailTemplateDialog();
-									dlg.load(id).then(() => dlg.show());
-								}
-							}),
-							btn({
-								text: t("Copy"),
-								icon: "file_copy",
-								handler: () => {
-									const newRecord = structuredClone(record);
-									delete newRecord.id;
-									newRecord.attachments.map((b: any) => delete b.id);
-									const dlg = new EmailTemplateDialog();
-									dlg.form.value = newRecord;
-									dlg.show();
-								}
-							}),
-							btn({
-								text: t("Delete"),
-								icon: "delete",
-								handler: () => {
-									void emailTemplateDS.confirmDestroy([id]);
-								}
-							})
-						)
+				menu: menu({},
+					btn({
+						text: t("Edit"),
+						icon: "edit",
+						handler: (btn) => {
+							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							const dlg = new EmailTemplateDialog();
+							dlg.load(record.id).then(() => dlg.show());
+						}
+					}),
+					btn({
+						text: t("Copy"),
+						icon: "file_copy",
+						handler: (btn) => {
+							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							const newRecord: any = structuredClone(record);
+							delete newRecord.id;
+							newRecord.attachments.map((b: any) => delete b.id);
+							const dlg = new EmailTemplateDialog();
+							dlg.form.value = newRecord;
+							dlg.show();
+						}
+					}),
+					btn({
+						text: t("Delete"),
+						icon: "delete",
+						handler: (btn) => {
+							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							void emailTemplateDS.confirmDestroy([record.id]);
+						}
 					})
-				}
+				)
 			})
 		];
 		super(store, columns);

@@ -7,6 +7,7 @@ import {
 	fieldset,
 	hr,
 	menu,
+	menucolumn,
 	t,
 	Table,
 	textfield
@@ -58,36 +59,29 @@ export class AuthAllowGroupGrid extends Table<DataSourceStore<JmapDataSource<Aut
 				width: 200,
 				sortable: false
 			}),
-			column({
-				width: 48,
+			menucolumn({
 				id: "actions",
-				sticky: true,
-				renderer: (columnValue: any, record: AuthAllowGroup, td, table, rowIndex) => {
-					return btn({
-						icon: "more_vert",
-						menu: menu({},
-							btn({
-								icon: "edit",
-								text: t("Edit"),
-								handler: async () => {
-									const item = this.store.get(rowIndex)!;
-									await this.editItem(item);
-								}
-							}),
-							hr(),
-							btn({
-								icon: "delete",
-								text: t("Delete"),
-								handler: async () => {
-									const item = table.store.get(rowIndex)!;
-									if (item.id) {
-										await jmapds("AuthAllowGroup").confirmDestroy([item.id]);
-									}
-								}
-							})
-						)
-					});
-				}
+				menu: menu({},
+					btn({
+						icon: "edit",
+						text: t("Edit"),
+						handler: async (btn) => {
+							const item = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							await this.editItem(item);
+						}
+					}),
+					hr(),
+					btn({
+						icon: "delete",
+						text: t("Delete"),
+						handler: async (btn) => {
+							const item = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							if (item.id) {
+								await jmapds("AuthAllowGroup").confirmDestroy([item.id]);
+							}
+						}
+					})
+				)
 			})
 		];
 

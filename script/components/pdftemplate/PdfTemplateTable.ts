@@ -1,4 +1,4 @@
-import {column, datasourcestore, Store, Table, t, btn, menu, DataSourceStore} from "@intermesh/goui";
+import {column, datasourcestore, Store, Table, t, btn, menu, menucolumn, DataSourceStore} from "@intermesh/goui";
 import {PdfTemplate, pdfTemplateDS} from "./index";
 import {JmapDataSource} from "../../jmap";
 import {PdfTemplateDialog} from "./PdfTemplateDialog";
@@ -34,47 +34,41 @@ export class PdfTemplateTable extends Table<DataSourceStore<JmapDataSource<PdfTe
 				width: 90,
 				sortable: true,
 			}),
-			column({
+			menucolumn({
 				id: "key",
-				header: "",
-				sticky: true,
-				width: 50,
-				renderer: (v, record) => {
-					const id = record.id;
-					return btn({
-						icon: "more_vert",
-						menu: menu({},
-							btn({
-								text: t("Edit"),
-								icon: "edit",
-								handler: () => {
-									const dlg = new PdfTemplateDialog();
-									dlg.load(id).then(() => dlg.show());
-								}
-							}),
-							btn({
-								text: t("Copy"),
-								icon: "file_copy",
-								handler: () => {
-									debugger;
-									const newRecord = structuredClone(record);
-									delete newRecord.id;
-									newRecord.blocks.map((b: any) => delete b.id);
-									const dlg = new go.pdftemplate.TemplateDialog();
-									dlg.setValues(newRecord);
-									dlg.show();
-								}
-							}),
-							btn({
-								text: t("Delete"),
-								icon: "delete",
-								handler: () => {
-									void pdfTemplateDS.confirmDestroy([id]);
-								}
-							})
-						)
+				menu: menu({},
+					btn({
+						text: t("Edit"),
+						icon: "edit",
+						handler: (btn) => {
+							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							const dlg = new PdfTemplateDialog();
+							dlg.load(record.id).then(() => dlg.show());
+						}
+					}),
+					btn({
+						text: t("Copy"),
+						icon: "file_copy",
+						handler: (btn) => {
+							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							debugger;
+							const newRecord: any = structuredClone(record);
+							delete newRecord.id;
+							newRecord.blocks.map((b: any) => delete b.id);
+							const dlg = new go.pdftemplate.TemplateDialog();
+							dlg.setValues(newRecord);
+							dlg.show();
+						}
+					}),
+					btn({
+						text: t("Delete"),
+						icon: "delete",
+						handler: (btn) => {
+							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
+							void pdfTemplateDS.confirmDestroy([record.id]);
+						}
 					})
-				}
+				)
 			})
 		];
 		super(store, columns);
