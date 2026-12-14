@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@fortaine/fetch-event-source": "latest",
-    "@intermesh/goui": "latest",
+    "@intermesh/goui": "^2.1.0",
     "chart.js": "latest",
     "dompurify": "^3.4.16",
     "easymde": "^2.21.0",
