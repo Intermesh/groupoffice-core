@@ -191,7 +191,8 @@ export class Notifier extends Observable {
 		);
 
 
-		this.btn = btn({icon: "notifications"}).on('click',_=>{
+		// shown when there are notifications, see updateCount()
+		this.btn = btn({icon: "notifications", hidden: true}).on('click',_=>{
 			sidePanel.hidden ? sidePanel.show() : sidePanel.hide();
 		});
 
@@ -372,6 +373,11 @@ export class Notifier extends Observable {
 			this.playSound('reminder');
 		}
 		this.btn.el.dataset.count = ''+(c>0?c:'');
+		// nothing to show, so the button and the panel go away
+		this.btn.hidden = c <= 0;
+		if(c <= 0) {
+			this.panel.hide();
+		}
 		this.lastCount = c;
 	}
 
