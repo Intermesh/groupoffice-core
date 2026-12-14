@@ -51,7 +51,6 @@ export class PdfTemplateTable extends Table<DataSourceStore<JmapDataSource<PdfTe
 						icon: "file_copy",
 						handler: (btn) => {
 							const record = this.store.get(btn.parent!.dataSet.rowIndex)!;
-							debugger;
 							const newRecord: any = structuredClone(record);
 							delete newRecord.id;
 							newRecord.blocks.map((b: any) => delete b.id);
