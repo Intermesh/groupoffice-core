@@ -50,13 +50,14 @@ export class CustomFieldSelect extends CustomFieldType {
 		return column({
 			...this.getColumnConfig(field),
 			width: 100,
-			renderer: (columnValue: any, record: any, td: HTMLTableCellElement) => {
+			renderer: (columnValue: any, record: any, td: HTMLElement) => {
 				const o = this.findSelectOption(columnValue, field.dataType.options!);
 				if (!o) {
 					return "";
 				}
 
-				const styleEl = o.renderMode == "cell" ? td : td.parentElement as HTMLTableRowElement;
+				// td is the cell, or the value in a line of a compact row, see Table.compact
+				const styleEl = o.renderMode == "cell" ? td : td.closest("tr") ?? td;
 
 				if (o.foregroundColor) {
 					styleEl.style.color = "#" + o.foregroundColor;
