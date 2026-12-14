@@ -33,6 +33,8 @@ body#goui {
 	.header {
 		background-color: var(--c-header-bg);
 		position:relative;
+		height: 6.4rem;
+		align-items: center;
 
 		.goui-button {
 			//i.icon {
