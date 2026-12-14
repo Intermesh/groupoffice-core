@@ -52,6 +52,10 @@ class AuthManager extends Observable<AuthManagerEventMap> {
 		} catch(e) {
 			console.error(e);
 		}
+
+		// Drop the route of the last opened module, so the next login opens the default module
+		window.history.replaceState(null, "", window.location.pathname + window.location.search);
+
 		document.location.reload();
 	}
 
