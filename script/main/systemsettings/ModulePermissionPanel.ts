@@ -149,6 +149,9 @@ class GroupTable extends Table<DataSourceStore> {
 
 		this.scrollLoad = true;
 
+		// a column per permission, which needs the headers
+		this.compact = false;
+
 		this.style.width = "100%";
 
 		this.cls = 'goui-share-panel';
