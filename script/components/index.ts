@@ -5,6 +5,7 @@ export * from './PrincipalCombo.js';
 export * from './filter/FilterPanel.js';
 export * from './FilesButton.js';
 export * from './FilesDetailPanel.js';
+export * from './CreateModifyPanel.js';
 export * from './MainThreeColumnPanel.js';
 export * from './MobileCards.js';
 export * from './SlideOutWest.js';

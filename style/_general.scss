@@ -274,3 +274,22 @@ h4.goui {
 		background-color: #000;
 	}
 }
+
+// CreateModifyPanel
+.goui.create-modify {
+	flex-wrap: wrap;
+
+	.create-modify-person {
+		align-items: center;
+		min-width: util.dp(200);
+	}
+
+	.create-modify-text {
+		min-width: 0;
+	}
+
+	.create-modify-label {
+		color: config.$colorTextSecondary;
+		font-size: .9em;
+	}
+}
