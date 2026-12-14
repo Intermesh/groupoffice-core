@@ -1,4 +1,4 @@
-import {btn, checkbox, comp, mstbar, searchbtn, t, tbar} from "@intermesh/goui";
+import {btn, checkbox, comp, mstbar, searchbtn, selectmodebtn, t, tbar} from "@intermesh/goui";
 import {adminOrCoreRight, systemSettingsPanels} from "../SystemSettingsWindow.js";
 import {AbstractSystemSettingsPanel} from "../AbstractSystemSettingsPanel.js";
 import {GroupTable} from "./GroupTable.js";
@@ -40,6 +40,7 @@ class Main extends AbstractSystemSettingsPanel {
 						}
 					}
 				}),
+				selectmodebtn({table: this.groupTbl, icon: "checklist", text: "", title: t("Select")}),
 				btn({
 					text: t("Add"),
 					cls: "primary filled",

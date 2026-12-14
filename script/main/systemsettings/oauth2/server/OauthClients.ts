@@ -9,6 +9,7 @@ import {
 	menu,
 	menucolumn,
 	mstbar,
+	selectmodebtn,
 	t,
 	table,
 	tbar
@@ -112,6 +113,8 @@ export class OauthClients extends Fieldset {
 			comp({cls: "card vbox"},
 				tbar({cls: "bg-low border-bottom"},
 					'->',
+
+					selectmodebtn({table: tbl, icon: "checklist", text: "", title: t("Select")}),
 
 					btn({
 						cls: "primary filled",

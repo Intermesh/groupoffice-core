@@ -1,4 +1,4 @@
-import {btn, checkbox, comp, hr, menu, mstbar, searchbtn, t, tbar} from "@intermesh/goui";
+import {btn, checkbox, comp, hr, menu, mstbar, searchbtn, selectmodebtn, t, tbar} from "@intermesh/goui";
 import {adminOrCoreRight, systemSettingsPanels} from "../SystemSettingsWindow.js";
 import {AbstractSystemSettingsPanel} from "../AbstractSystemSettingsPanel.js";
 import {UserTable} from "./UserTable.js";
@@ -69,6 +69,7 @@ class Main extends AbstractSystemSettingsPanel {
 				btn({
 					icon: "more_vert",
 					menu: menu({},
+						selectmodebtn({table: this.userTbl, icon: "checklist"}),
 						this.userTbl.getVisibleColumnButton(),
 						'-',
 						btn({
