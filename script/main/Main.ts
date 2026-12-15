@@ -12,6 +12,7 @@ import {
 	hr,
 	Menu,
 	menu,
+	Notifier as GOUINotifier,
 	p,
 	router,
 	sortable,
@@ -391,6 +392,11 @@ class Main extends Component<MainPanelEventMap> {
 		this.preventFileDropNavigation();
 
 		watchOnlineStatus();
+
+		if(client.session?.debug) {
+			// Debug mode makes everything slow, it's only meant for development and finding problems
+			GOUINotifier.warning(t("Warning! Debug mode enabled"));
+		}
 
 		// api/oauth.php asks the user to approve an application that registered itself. Modules have registered their
 		// consent panels when their scripts loaded.

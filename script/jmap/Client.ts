@@ -94,6 +94,8 @@ export type JmapSession = {
 	version: string
 	// changes when the server cache is rebuilt, for example after an upgrade or module installation
 	cacheClearedAt: number
+	// $config['debug'] is on
+	debug?: boolean
 	auth: any
 	accounts: any[]
 	capabilities: any
