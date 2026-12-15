@@ -78,13 +78,17 @@ class GroupTable extends Table<DataSourceStore> {
 						value: this.value[record.id]?.rights["mayRead"] ?? false,
 						listeners: {
 							change: ({newValue}) => {
-
-								if(!this.value[record.id]) {
-									this.value[record.id] = {rights: {}};
+								if(newValue) {
+									if(!this.value[record.id]) {
+										this.value[record.id] = {rights: {}};
+									}
+									this.value[record.id].rights["mayRead"] = true;
+								} else {
+									// The server grants access for every permission, so remove it to take access away
+									delete this.value[record.id];
+									// Clear the other rights of the row
+									this.rerender();
 								}
-								this.value[record.id].rights["mayRead"] = newValue;
-
-								console.log(this.value);
 							}
 						}
 					})
@@ -106,13 +110,19 @@ class GroupTable extends Table<DataSourceStore> {
 						value: this.value[record.id]?.rights[right] ?? false,
 						listeners: {
 							change: ({newValue}) => {
-
-								if(!this.value[record.id]) {
-									this.value[record.id] = {rights: {}};
+								const isNew = !this.value[record.id];
+								if(isNew) {
+									if(!newValue) {
+										return;
+									}
+									// A right gives access to the module too
+									this.value[record.id] = {rights: {mayRead: true}};
 								}
 								this.value[record.id].rights[right] = newValue;
-
-								console.log(this.value);
+								if(isNew && showUse) {
+									// Tick "Use"
+									this.rerender();
+								}
 							}
 						}
 					})
