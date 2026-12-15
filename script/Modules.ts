@@ -337,7 +337,7 @@ class Modules {
 			}));
 		}
 
-		// document.documentElement.cls('compact',go.User.theme === 'Compact');
+		// applyTheme() in Client set the class of the compact theme, which sets the root font size
 		window.GOUI.DateTime.staticInit(go.User.language.substring(0,2), go.User.firstWeekday);
 
 		GO.util.density = parseFloat(window.getComputedStyle(document.documentElement).fontSize) / 10;

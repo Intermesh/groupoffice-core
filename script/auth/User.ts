@@ -13,6 +13,10 @@ export interface User extends AclOwnerEntity {
 	mail_reminders: boolean,
 	isAdmin: boolean,
 	modifiedAt: string,
+	/**
+	 * "Paper" or "Compact"
+	 */
+	theme?: string,
 	// user can be extended dynamically by modules
 	[key:string]: any
 }

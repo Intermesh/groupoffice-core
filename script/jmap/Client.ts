@@ -23,6 +23,7 @@ import {entities as e} from "../Entities.js";
 import {LanguageField} from "../components/index.js";
 import {modules} from "../Modules.js";
 import {customFields} from "../customfields/index.js";
+import {applyTheme} from "../util/Theme.js";
 
 
 export interface LoginData {
@@ -278,6 +279,9 @@ export class Client extends Observable<ClientEventMap> {
 				this.setUser(user);
 			})
 			])
+
+		// Before modules.init(), which starts the old framework
+		applyTheme(this.user);
 
 		userDS.on("change", async ( {target, changes}) => {
 			if(this._user && changes.updated && changes.updated.indexOf(this._user.id) > -1) {
