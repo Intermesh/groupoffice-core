@@ -146,6 +146,7 @@ export class InstallModuleTile extends Component<InstallModuleTileEventMap> {
 				btn({
 					cls: "filled primary",
 					hidden: m.installed || !isAdmin,
+					disabled: !m.available,
 					text: t("Install"),
 					handler: async () => {
 
@@ -153,6 +154,15 @@ export class InstallModuleTile extends Component<InstallModuleTileEventMap> {
 						try {
 							await jmapds("core/ModuleInfo").update(m.id, {installed: true});
 							this.fire("install", {module:m});
+
+							// Let the administrator choose who may use the new module
+							const installed = await jmapds<ModuleInfo>("core/ModuleInfo").single(m.id);
+							if(installed?.model) {
+								const d = new ModuleDialog(installed);
+								void d.load(installed.model.id);
+								d.show();
+								d.showPermissions();
+							}
 						}catch (e) {
 							void Window.error(e);
 						}

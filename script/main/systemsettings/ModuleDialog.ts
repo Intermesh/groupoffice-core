@@ -4,6 +4,8 @@ import {moduleSystemSettings, ModuleInfo} from "./SystemSettingsModules.js";
 import {ModulePermissionPanel} from "./ModulePermissionPanel.js";
 
 export class ModuleDialog extends FormWindow {
+	private readonly permissionPanel: ModulePermissionPanel;
+
 	constructor(moduleInfo:ModuleInfo) {
 		super("Module");
 
@@ -31,10 +33,17 @@ export class ModuleDialog extends FormWindow {
 
 		this.generalTab.items.add(...moduleSystemSettings.getPanels(moduleInfo.package, moduleInfo.name).map(c => new c));
 
-		const permissionPanel = new ModulePermissionPanel(moduleInfo);
+		const permissionPanel = this.permissionPanel = new ModulePermissionPanel(moduleInfo);
 		permissionPanel.cls = "fit";
 		this.cards.items.add(permissionPanel);
 
 		permissionPanel.load();
+	}
+
+	/**
+	 * Show the permissions, for example after the module was installed
+	 */
+	public showPermissions() {
+		this.cards.activeItem = this.permissionPanel;
 	}
 }
