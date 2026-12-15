@@ -20,7 +20,9 @@ export class GroupTable extends Table<DataSourceStore> {
 				}],
 				filters: {
 					default: {
-						hideUsers: true
+						hideUsers: true,
+						// Only the groups that can be edited
+						permissionLevel: AclLevel.WRITE
 					}
 				},
 				onBeforeLoad: async (records) => {
