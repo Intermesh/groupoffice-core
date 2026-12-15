@@ -101,7 +101,7 @@ class ScheduledJobs extends AbstractModuleSystemSettingsPanel {
 			scrollLoad: true,
 			listeners: {
 				rowdblclick: async ({storeIndex}) => {
-					// this.edit(cronStore.get(storeIndex)!.id);
+					this.edit(cronStore.get(storeIndex)!.id);
 				},
 				render: () => {
 					void cronStore.load();
