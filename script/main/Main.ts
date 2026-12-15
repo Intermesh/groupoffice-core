@@ -911,12 +911,15 @@ class Main extends Component<MainPanelEventMap> {
 
 
 	/**
-	 * Open the first pinned panel, or the first panel when none is pinned
+	 * Open the "Start in module" panel of the user, otherwise the first pinned panel, or the first panel when none is
+	 * pinned
 	 *
 	 * Shows a message when the user has no modules at all.
 	 */
 	private openDefaultPanel() {
-		const panelId = this.pinned.find(id => this.panelConfigs[id]) ??
+		const startModule = client.user.start_module;
+		const panelId = (startModule && this.panelConfigs[startModule] ? startModule : undefined) ??
+			this.pinned.find(id => this.panelConfigs[id]) ??
 			ArrayUtil.multiSort(this.getPanels(), [{property: "title"}])[0]?.id;
 
 		if(panelId) {
