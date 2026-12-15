@@ -15,6 +15,7 @@ import {userSettingsPanels} from "./UserSettingsWindow.js";
 import {userDS} from "../../auth";
 import {languagefield} from "../../components/index.js";
 import {client} from "../../jmap/index.js";
+import {updateThemeColor} from "../../util/ThemeColor.js";
 
 userSettingsPanels.add(class Appearance extends AbstractSettingsPanel {
 
@@ -50,8 +51,9 @@ userSettingsPanels.add(class Appearance extends AbstractSettingsPanel {
 						if(newValue === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
 							bcl.add('dark');
 						}
-						// for the color scheme when the page starts, see index.php. Main sets the theme color.
+						// for the color scheme when the page starts, see index.php
 						localStorage.setItem('themeColorScheme', newValue);
+						updateThemeColor();
 					}),
 
 					btn({text: t('Reset windows and grids')}).on('click', e => {

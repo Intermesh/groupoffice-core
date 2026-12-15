@@ -33,6 +33,7 @@ import {authManager, oauthConsent, RecoveryWindow} from "../auth/index.js";
 import {AbstractSystemSettingsPanel, ModuleInfo, systemSettingsPanels, SystemSettingsWindow} from "./systemsettings/index.js";
 import {ModuleDialog} from "./systemsettings/ModuleDialog.js";
 import {UserSettingsWindow} from "./settings/index.js";
+import {updateThemeColor} from "../util/ThemeColor.js";
 import {AboutWindow} from "./AboutWindow.js";
 import {LicenseWindow} from "./LicenseWindow.js";
 import {watchOnlineStatus, welcome, whatsNew} from "./StartupDialogs.js";
@@ -92,30 +93,15 @@ class Main extends Component<MainPanelEventMap> {
 	 */
 	private badges: Record<string, number|undefined> = {};
 
-	/**
-	 * Sets the theme-color meta tag to the dark color, or to the primary color that index.php put in data-light-color
-	 */
-	private static updateThemeColor(): void {
-		const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-		if(!meta?.dataset.lightColor) {
-			return;
-		}
-		const color = document.body.classList.contains("dark") ? "#202020" : meta.dataset.lightColor;
-		if(meta.content !== color) {
-			meta.content = color;
-		}
-	}
-
 	constructor() {
 		super();
 
 		this.cls = "fit vbox main-container";
 		this.stateId = "groupoffice-main";
 
-		// The dark class is toggled by the appearance settings, go.User, Root when the system color scheme changes and
-		// index.php. Follow it in the color of the browser bar and the status bar of an installed app.
-		Main.updateThemeColor();
-		new MutationObserver(() => Main.updateThemeColor()).observe(document.body, {attributes: true, attributeFilter: ["class"]});
+		// The appearance settings update the theme color when the user changes the color scheme
+		updateThemeColor();
+		window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", updateThemeColor);
 
 		this.container = cards({
 			flex: 1,
