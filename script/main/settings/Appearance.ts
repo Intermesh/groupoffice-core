@@ -26,35 +26,41 @@ userSettingsPanels.add(class Appearance extends AbstractSettingsPanel {
 
 				fieldset({legend: t("Theme"), minWidth: 300, flex: 1},
 					radio({
-					name: "theme",
-					value: 'Paper',
-					options: [
-						{value: 'Paper', text:'Paper'},
-						{value: 'Compact', text: 'Compact'}
-					]
+						flex: 1,
+						type:'button',
+						name: "theme",
+						value: 'Paper',
+						options: [
+							{value: 'Paper', text:'Paper'},
+							{value: 'Compact', text: 'Compact'}
+						]
 					}),
 
-					radio({name: 'themeColorScheme',type:'button', options:[
-						{value:'light', text: t('Light')}, //cls:'mode-light'
-						{value:'dark', text: t('Dark')},
-						{value:'system', text: t('System default')}
-					]}).on('setvalue',({target,newValue}) => {
-						if(this.user && this.user.id != client.user.id) {
-							// Don't apply another user's scheme to this page
-							return;
-						}
-						const bcl = document.body.classList;
-						['light','dark','system'].forEach(name => {
-							bcl.remove(name);
-						});
-						bcl.add(newValue);
-						if(newValue === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-							bcl.add('dark');
-						}
-						// for the color scheme when the page starts, see index.php
-						localStorage.setItem('themeColorScheme', newValue);
-						updateThemeColor();
-					}),
+					radio({
+						flex: 1,
+						name: 'themeColorScheme',
+						type:'button',
+						options:[
+							{value:'light', text: t('Light')}, //cls:'mode-light'
+							{value:'dark', text: t('Dark')},
+							{value:'system', text: t('System default')}
+						]}).on('setvalue',({target,newValue}) => {
+							if(this.user && this.user.id != client.user.id) {
+								// Don't apply another user's scheme to this page
+								return;
+							}
+							const bcl = document.body.classList;
+							['light','dark','system'].forEach(name => {
+								bcl.remove(name);
+							});
+							bcl.add(newValue);
+							if(newValue === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+								bcl.add('dark');
+							}
+							// for the color scheme when the page starts, see index.php
+							localStorage.setItem('themeColorScheme', newValue);
+							updateThemeColor();
+						}),
 
 					btn({text: t('Reset windows and grids')}).on('click', e => {
 						if(!this.user) return;
