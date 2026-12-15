@@ -162,7 +162,19 @@ class AppPasswordDialog extends Window {
 		this.resizable = false;
 
 		const dav = checkbox({label: protocols[0].text, name: "dav", value: true}),
-			activesync = checkbox({label: protocols[1].text, name: "activesync", value: false}),
+			activesync = checkbox({
+				label: protocols[1].text,
+				name: "activesync",
+				value: false,
+				listeners: {
+					// At least one protocol is required. The message is shown on the last checkbox.
+					validate: () => {
+						if (!dav.value && !activesync.value) {
+							activesync.setInvalid(t("Select at least one protocol"));
+						}
+					}
+				}
+			}),
 			label = textfield({name: "label", label: t("Label"), required: true});
 
 		this.items.add(
@@ -205,6 +217,13 @@ class AppPasswordDialog extends Window {
 				)
 			)
 		);
+
+		// Checking DAV makes the selection valid again, so clear the message on the ActiveSync checkbox.
+		dav.on("change", () => {
+			if (activesync.isMarkedInvalid()) {
+				activesync.clearInvalid();
+			}
+		});
 
 		this.on("show", () => label.focus());
 	}
