@@ -65,8 +65,9 @@ export class SystemSettingsWindow extends Window {
 					cls: "filled primary",
 					text: t("Save"),
 					handler: async () => {
-						await this.save();
-						this.close();
+						if(await this.save()) {
+							this.close();
+						}
 					}
 				})
 			)
@@ -97,20 +98,48 @@ export class SystemSettingsWindow extends Window {
 		return true;
 	}
 
-	public async save() {
-		const panels = this.findChildrenByType(AbstractSystemSettingsPanel),
-			reload = panels.some(p => p.needsReload());
+	/**
+	 * Save all pages
+	 *
+	 * @return false when a page is invalid or couldn't be saved. That page is shown.
+	 */
+	public async save(): Promise<boolean> {
+		const panels = this.findChildrenByType(AbstractSystemSettingsPanel);
+
+		// Check every page first, so a mistake on one page doesn't leave the others half saved
+		const invalid = panels.find(p => !p.isValid());
+		if(invalid) {
+			this.selectItem(invalid.itemId + "");
+			return false;
+		}
+
+		const reload = panels.some(p => p.needsReload());
+		let results: boolean[];
 		try {
 			this.mask();
-			await Promise.all(panels.map((i) => i.save()))
+			results = await Promise.all(panels.map(async (p) => {
+				try {
+					return (await p.save()) !== false;
+				} catch (e) {
+					void Window.error(e);
+					return false;
+				}
+			}));
 		} finally {
 			this.unmask();
+		}
+
+		const failed = panels.find((p, i) => !results[i]);
+		if(failed) {
+			this.selectItem(failed.itemId + "");
+			return false;
 		}
 
 		if (reload) {
 			// reload without the #systemsettings route so new settings like the title, logo and colours apply
 			window.location.replace(window.location.pathname);
 		}
+		return true;
 	}
 
 	public async load(user:User) {

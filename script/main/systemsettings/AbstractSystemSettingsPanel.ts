@@ -11,8 +11,19 @@ export abstract class AbstractSystemSettingsPanel extends Component {
 		this.dataSet.icon = icon;
 	}
 
+	/**
+	 * Save the page. Resolve to false when it couldn't be saved, the window then stays open on this page.
+	 */
 	public async save() : Promise<any> {
 		return Promise.resolve();
+	}
+
+	/**
+	 * Check the page before any page is saved. Mark the invalid fields and return false to keep the window open on
+	 * this page.
+	 */
+	public isValid(): boolean {
+		return true;
 	}
 
 	public async load() :Promise<any> {

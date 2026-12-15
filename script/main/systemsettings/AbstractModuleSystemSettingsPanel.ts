@@ -92,7 +92,12 @@ export class AbstractModuleSystemSettingsPanel extends AbstractSystemSettingsPan
 		return this.reloadOnChange.some(name => this.settingsForm.findFields(name).some(f => !f.disabled && f.isModified()));
 	}
 
+	public isValid(): boolean {
+		return this.form.isValid();
+	}
+
 	async save(): Promise<any> {
+		// false when the form is invalid or the server refused it. The form shows why.
 		return this.form.submit();
 	}
 
