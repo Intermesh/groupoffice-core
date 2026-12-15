@@ -75,6 +75,8 @@ class Main extends AbstractSystemSettingsPanel {
 						btn({
 							icon: "user_attributes",
 							text: t("User defaults"),
+							// Saved in the core module, which needs mayManage
+							hidden: !adminOrCoreRight("mayManage")(),
 							handler: () => {
 								const win = new UserDefaultsWindow();
 								win.show();
