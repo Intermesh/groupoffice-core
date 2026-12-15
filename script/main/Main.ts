@@ -577,6 +577,12 @@ class Main extends Component<MainPanelEventMap> {
 			// The back button within the settings switches the page of the open window
 			let s = this.routedSettingsWindow instanceof SystemSettingsWindow ? this.routedSettingsWindow : new SystemSettingsWindow(undefined);
 
+			// Pages of the old system settings that moved, so old links still work
+			const movedPages: Record<string, string> = {oauth2: "authentication"};
+			if(selectedItemId && movedPages[selectedItemId]) {
+				selectedItemId = movedPages[selectedItemId];
+			}
+
 			// "systemsettings/<module name>" opens the settings dialog of the module, as on its tile in "Modules"
 			if(selectedItemId && !s.selectItem(selectedItemId)) {
 				const mod = modules.getAll().find(m => m.name == selectedItemId);
