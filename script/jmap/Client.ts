@@ -226,6 +226,18 @@ export class Client extends Observable<ClientEventMap> {
 	}
 
 	/**
+	 * Fetch the authentication domains of the session again. They change when a module like the IMAP or LDAP
+	 * authenticator saves a server.
+	 */
+	public async reloadAuthDomains(): Promise<string[]> {
+		const session = await this.request().then(response => response.json());
+		if(this._session && session?.auth) {
+			this._session.auth.domains = session.auth.domains ?? [];
+		}
+		return this._session?.auth?.domains ?? [];
+	}
+
+	/**
 	 * Get the current user.
 	 *
 	 * this.authenticate() has to be called first.

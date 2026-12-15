@@ -1,5 +1,14 @@
 import {Config, createComponent, SelectField, t} from "@intermesh/goui";
-import {client} from "../jmap/index.js";
+import {client, jmapds} from "../jmap/index.js";
+import {modules} from "../Modules.js";
+
+/**
+ * Entities of modules that add authentication domains, with their module
+ */
+const domainEntities = [
+	{entity: "ImapAuthServer", package: "community", module: "imapauthenticator"},
+	{entity: "LdapAuthServer", package: "community", module: "ldapauthenticator"}
+];
 
 /**
  * Combo box with authentication domains available
@@ -15,6 +24,17 @@ export class DomainCombo extends SelectField {
 		this.placeholder = t("None");
 
 		this.loadDomains();
+
+		// Show the domain of a server that was just added, also when this combo is already open
+		const onChange = () => void this.reloadDomains();
+		const dataSources = domainEntities
+			.filter(e => modules.isAvailable(e.package, e.module))
+			.map(e => jmapds(e.entity));
+
+		dataSources.forEach(ds => ds.on("change", onChange));
+		this.on("remove", () => {
+			dataSources.forEach(ds => ds.un("change", onChange));
+		});
 	}
 
 	private loadDomains() {
@@ -30,8 +50,14 @@ export class DomainCombo extends SelectField {
 
 	}
 
-	reloadDomains() {
+	/**
+	 * Fetch the domains from the server again
+	 */
+	async reloadDomains() {
+		await client.reloadAuthDomains();
+		const value = this.value;
 		this.loadDomains();
+		this.value = value;
 	}
 }
 
