@@ -33,7 +33,9 @@ body#goui {
 	.header {
 		background-color: var(--c-header-bg);
 		position:relative;
-		height: 6.4rem;
+		// the status bar of an installed iOS app (black-translucent in index.php) is over the top of the page
+		padding-top: env(safe-area-inset-top);
+		height: calc(6.4rem + env(safe-area-inset-top));
 		align-items: center;
 
 		.goui-button {
@@ -215,7 +217,7 @@ body#goui {
 	position: fixed;
 	visibility: visible;
 	right:0;
-	top: dp(58);
+	top: calc(#{dp(58)} + env(safe-area-inset-top));
 	//top: 0;
 	bottom:0;
 	width: 357px;
@@ -306,7 +308,7 @@ button[data-count]::before {
 	position: absolute;
 	pointer-events:none;
 	z-index: 100000;
-	top: dp(64);
+	top: calc(#{dp(64)} + env(safe-area-inset-top));
 	right: 8px;
 	overflow: visible;
 	> div {animation: slide-top .2s ease-out;}

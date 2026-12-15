@@ -399,19 +399,6 @@ class Main extends Component<MainPanelEventMap> {
 			}
 		}
 
-		// The page never scrolls: html and body are as high as the screen. But iOS leaves an installed app (PWA)
-		// scrolled down by the height of the status bar after rotating, which hides the header. Scroll it back as soon
-		// as it moves, so it doesn't visibly jump. Not when an input has focus: then iOS scrolls on purpose to keep it
-		// above the keyboard. The resize is a fallback, in case iOS moves the page without a scroll event.
-		const scrollBack = () => {
-			const active = document.activeElement;
-			if((window.scrollY || window.scrollX) && !(active instanceof HTMLElement && active.matches("input, textarea, [contenteditable]"))) {
-				window.scrollTo(0, 0);
-			}
-		};
-		window.addEventListener("scroll", scrollBack, {passive: true});
-		window.addEventListener("resize", scrollBack);
-
 		document.addEventListener("keydown", ev => {
 			if(!(ev.ctrlKey || ev.metaKey) || ev.altKey) {
 				return;
