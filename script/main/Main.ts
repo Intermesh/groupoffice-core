@@ -18,7 +18,8 @@ import {
 	t,
 	tbar,
 	translate,
-	Window
+	Window,
+	FunctionUtil,
 } from "@intermesh/goui";
 import {entities} from "../Entities.js";
 import {onExtReady} from "../util/ExtReady.js";
@@ -398,6 +399,16 @@ class Main extends Component<MainPanelEventMap> {
 				void whatsNew();
 			}
 		}
+
+		// The page never scrolls: html and body are as high as the screen. But iOS leaves an installed app (PWA)
+		// scrolled down by the height of the status bar after rotating, which hides the header. Scroll it back once the
+		// rotation is done. Not when an input has focus: then iOS scrolls on purpose to keep it above the keyboard.
+		window.addEventListener("resize", FunctionUtil.buffer(300, () => {
+			const active = document.activeElement;
+			if((window.scrollY || window.scrollX) && !(active instanceof HTMLElement && active.matches("input, textarea, [contenteditable]"))) {
+				window.scrollTo(0, 0);
+			}
+		}));
 
 		document.addEventListener("keydown", ev => {
 			if(!(ev.ctrlKey || ev.metaKey) || ev.altKey) {
