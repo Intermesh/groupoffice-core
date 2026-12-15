@@ -119,6 +119,11 @@ export class LoginWindow extends Window<LoginEventMap> {
 		this.on("show", async () => {
 			const c = await client.getCapabilities();
 
+			// A remembered login would outlive the logout after inactivity
+			if(c.settings.logoutWhenInactive > 0) {
+				this.findChild("rememberLogin")!.hidden = true;
+			}
+
 			if(c.settings.allowRegistration) {
 				this.findChild("register")!.hidden = false;
 			}
@@ -173,6 +178,7 @@ export class LoginWindow extends Window<LoginEventMap> {
 
 				checkbox({
 					type: "switch",
+					itemId: "rememberLogin",
 					label: t("Remember my login on this device"),
 					name: "rememberLogin"
 				}),
