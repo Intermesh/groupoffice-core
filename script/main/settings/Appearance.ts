@@ -1,5 +1,4 @@
 import {
-	ArrayUtil,
 	browser,
 	btn,
 	checkbox, Config,
@@ -17,7 +16,6 @@ import {userDS} from "../../auth";
 import {languagefield} from "../../components/index.js";
 import {client} from "../../jmap/index.js";
 import {updateThemeColor} from "../../util/ThemeColor.js";
-import {main} from "../Main.js";
 
 userSettingsPanels.add(class Appearance extends AbstractSettingsPanel {
 
@@ -86,13 +84,6 @@ userSettingsPanels.add(class Appearance extends AbstractSettingsPanel {
 				),
 
 				fieldset({legend: t('Global'), minWidth: 300, flex: 1},
-					select({name: 'start_module', label: t("Start in module"),
-						hint: t("Without a module the first pinned tab opens"),
-						options: [
-							{value: "", text: "-"},
-							...ArrayUtil.multiSort(main.getPanels(), [{property: "title"}]).map(p => ({value: p.id, text: p.title}))
-						]
-					}),
 					select({name: 'max_rows_list', label:t("Maximum number of rows in lists"), options: [10, 15, 20, 25, 30, 50].map(n => {
 						return {text: n + "", value: n};
 					})}),
