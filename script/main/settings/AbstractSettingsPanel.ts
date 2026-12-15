@@ -13,6 +13,16 @@ export abstract class AbstractSettingsPanel extends Component {
 		this.dataSet.icon = icon;
 	}
 
+	/**
+	 * Show this page in the settings window of the given user. Override to hide it, for example for users without a
+	 * permission.
+	 *
+	 * @param user The edited user
+	 */
+	public isVisible(user: User): boolean {
+		return true;
+	}
+
 	public async save() : Promise<boolean> {
 		if(this.form){
 			return this.form.submit();

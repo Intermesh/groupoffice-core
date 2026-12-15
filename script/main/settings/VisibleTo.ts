@@ -7,6 +7,14 @@ import {User, userDS} from "../../auth";
 
 userSettingsPanels.add(class VisibleTo extends AbstractSettingsPanel {
 	private sharePanel: SharePanel
+
+	/**
+	 * Only for users who may change users, like before
+	 */
+	public isVisible(user: User): boolean {
+		return !!modules.get("core", "core")?.userRights.mayChangeUsers;
+	}
+
 	constructor() {
 		super("visibleto", t("Visible to"), "visibility");
 		const rights = modules.get("core", "core")!.userRights;

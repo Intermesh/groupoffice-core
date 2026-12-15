@@ -76,7 +76,10 @@ export class UserSettingsWindow extends Window {
 		const pnls : Component[] = [];
 
 		for(const p of userSettingsPanels.getPanels()) {
-			pnls.push(new p);
+			const pnl = new p;
+			if(pnl.isVisible(user)) {
+				pnls.push(pnl);
+			}
 		}
 
 		// User custom field sets shown as a tab get their own page. The others are in the account page.
