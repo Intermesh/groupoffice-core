@@ -100,7 +100,7 @@ class GroupTable extends Table<DataSourceStore> {
 
 			columns.push(checkboxcolumn({
 				id: right,
-				header: t(right, module.name, module.package),
+				header: t(right, module.package, module.name),
 				width: 200,
 				renderer: (v, record) => {
 					if(!this.value) {
