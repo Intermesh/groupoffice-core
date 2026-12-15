@@ -50,9 +50,8 @@ userSettingsPanels.add(class Appearance extends AbstractSettingsPanel {
 						if(newValue === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
 							bcl.add('dark');
 						}
-						// if(bcl.contains("dark") && document.getElementsByTagName("meta")["theme-color"]) {
-						// 	document.getElementsByTagName("meta")["theme-color"].content = "#202020";
-						// }
+						// for the color scheme when the page starts, see index.php. Main sets the theme color.
+						localStorage.setItem('themeColorScheme', newValue);
 					}),
 
 					btn({text: t('Reset windows and grids')}).on('click', e => {
