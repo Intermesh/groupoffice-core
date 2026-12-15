@@ -33,6 +33,7 @@ class Notifications extends AbstractModuleSystemSettingsPanel {
 
 		this.systemEmailField = textfield({
 			name: "systemEmail",
+			type: "email",
 			label: t("System e-mail"),
 			required: true
 		});
