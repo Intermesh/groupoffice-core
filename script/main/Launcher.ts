@@ -29,9 +29,12 @@ export class Launcher extends Menu {
 					cls: "launcher-item"
 				},
 				btn({
-					style: {
-						backgroundImage: `url(${client.downloadUrl("core/moduleIcon/" + (m.package ?? "legacy") + "/" + m.module)})`
-					},
+					// A cls of the panel replaces the module icon. An inline background would override the class.
+					...(m.cls ? {cls: m.cls} : {
+						style: {
+							backgroundImage: `url(${client.downloadUrl("core/moduleIcon/" + (m.package ?? "legacy") + "/" + m.module)})`
+						}
+					}),
 					itemId: "btn",
 
 					text: m.title,

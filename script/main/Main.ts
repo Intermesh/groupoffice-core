@@ -51,6 +51,7 @@ type MainPanelCreator = {
 	module: string
 	id: string
 	title: string,
+	cls?: string,
 	callback: () => Component<any>,
 	routes?: Record<string, any>
 }
@@ -748,6 +749,7 @@ class Main extends Component<MainPanelEventMap> {
 			module: module,
 			id: panelCfg.id,
 			title: panelCfg.title,
+			cls: panelCfg.cls,
 			callback: panelCfg.callback,
 			routes: panelCfg.routes
 		};

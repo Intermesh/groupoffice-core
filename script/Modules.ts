@@ -112,6 +112,12 @@ export type MainPanelConfig<T extends typeof Component<any> = typeof Component<a
 	title: string,
 
 	/**
+	 * CSS class of the button in the launcher. Without it the button shows the module icon.
+	 * With it the module icon is left out, so the class can set its own background-image in the module stylesheet.
+	 */
+	cls?: string,
+
+	/**
 	 * The panel component
 	 */
 	cmp: T,
