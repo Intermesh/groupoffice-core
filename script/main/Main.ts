@@ -54,7 +54,8 @@ type MainPanelCreator = {
 	title: string,
 	cls?: string,
 	callback: () => Component<any>,
-	routes?: Record<string, any>
+	routes?: Record<string, any>,
+	url?: string
 }
 
 
@@ -750,9 +751,10 @@ class Main extends Component<MainPanelEventMap> {
 	/**
 	 * Add a main panel that is accessible through the main menu and tabs
 	 *
-
+	 * With a `url` it is only an entry in the launcher that opens the web address in a new browser tab, for a site that
+	 * doesn't allow to be shown in an iframe.
 	 */
-	public addPanel(pkg: string, module: string, panelCfg: Omit<MainPanelConfig<any>, "cmp"> & {id:string, callback: () => Component<any>}) {
+	public addPanel(pkg: string, module: string, panelCfg: Omit<MainPanelConfig<any>, "cmp"> & {id:string, callback: () => Component<any>, url?: string}) {
 
 		translate.setDefaultModule(pkg, module);
 
@@ -763,8 +765,14 @@ class Main extends Component<MainPanelEventMap> {
 			title: panelCfg.title,
 			cls: panelCfg.cls,
 			callback: panelCfg.callback,
-			routes: panelCfg.routes
+			routes: panelCfg.routes,
+			url: panelCfg.url
 		};
+
+		if(panelCfg.url) {
+			// Only a launcher entry, it never opens as a panel
+			return;
+		}
 
 		// Add route to the panel
 		router.add(new RegExp(`^${RegExp.escape(panelCfg.id)}$`), () => {
@@ -922,8 +930,8 @@ class Main extends Component<MainPanelEventMap> {
 	 * Shows a message when the user has no modules at all.
 	 */
 	private openDefaultPanel() {
-		const panelId = this.pinned.find(id => this.panelConfigs[id]) ??
-			ArrayUtil.multiSort(this.getPanels(), [{property: "title"}])[0]?.id;
+		const panelId = this.pinned.find(id => this.panelConfigs[id] && !this.panelConfigs[id].url) ??
+			ArrayUtil.multiSort(this.getPanels().filter(p => !p.url), [{property: "title"}])[0]?.id;
 
 		if(panelId) {
 			this.openPanel(panelId);

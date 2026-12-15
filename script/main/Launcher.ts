@@ -105,7 +105,11 @@ export class Launcher extends Menu {
 
 					text: m.title,
 					handler: () => {
-						router.goto(m.id);
+						if(m.url) {
+							window.open(m.url, "_blank", "noopener");
+						} else {
+							router.goto(m.id);
+						}
 					}
 				}),
 				comp({cls: "goui-badge", hidden:true, itemId: "badge"})

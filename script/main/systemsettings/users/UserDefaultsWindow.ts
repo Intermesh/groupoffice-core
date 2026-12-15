@@ -52,7 +52,8 @@ export class UserDefaultsWindow extends Window {
 
 	private createForm() {
 
-		const panels = ArrayUtil.multiSort(main.getPanels(), [{property:"title"}]);
+		// A launcher entry that opens a web address can't be a tab
+		const panels = ArrayUtil.multiSort(main.getPanels().filter(p => !p.url), [{property:"title"}]);
 
 		return datasourceform({
 			dataSource: moduleDS,
