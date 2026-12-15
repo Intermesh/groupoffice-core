@@ -7,6 +7,7 @@ import {adminOrCoreRight, systemSettingsPanels} from "./SystemSettingsWindow.js"
 
 interface EntityWithCustomfields {
 	entityName: string,
+	entityTitle: string,
 	moduleTitle: string
 }
 
@@ -39,7 +40,7 @@ class CustomFields extends AbstractSystemSettingsPanel {
 				},
 				columns: [
 					column({
-						id: "entityName",
+						id: "entityTitle",
 						header: t("Name"),
 						hidable: false,
 						sortable: false
@@ -78,7 +79,8 @@ class CustomFields extends AbstractSystemSettingsPanel {
 	public async load() {
 		const tableData: EntityWithCustomfields[] = [];
 
-		const mods = modules.getAll();
+		// Not the entities of disabled modules
+		const mods = modules.getAvailable();
 
 		for (const mod of mods) {
 			for (const entityName in mod.entities) {
@@ -91,7 +93,8 @@ class CustomFields extends AbstractSystemSettingsPanel {
 				if (entity.supportsCustomFields) {
 					const cfEntity: EntityWithCustomfields = {
 						entityName: entity.name,
-						moduleTitle: mod.name
+						entityTitle: entity.title,
+						moduleTitle: mod.title || mod.name
 					}
 
 					tableData.push(cfEntity);
@@ -99,7 +102,7 @@ class CustomFields extends AbstractSystemSettingsPanel {
 			}
 		}
 		// Replace, because it loads when the window loads and again when the page is shown
-		this.store.loadData(ArrayUtil.multiSort(tableData, [{property: "entityName"}, {property: "moduleTitle"}]), false);
+		this.store.loadData(ArrayUtil.multiSort(tableData, [{property: "entityTitle"}, {property: "moduleTitle"}]), false);
 	}
 
 }
