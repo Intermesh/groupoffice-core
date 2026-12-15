@@ -18,6 +18,23 @@ import {moduleDS} from "../../../Modules.js";
 export class GroupModuleTable extends Table<DataSourceStore> {
 	private groupId: string | undefined;
 
+	/**
+	 * Changed permissions of this group per module id, saved with the group in {@link save()}. Null removes the
+	 * permission.
+	 */
+	private pending: Record<string, any | null> = {};
+
+	/**
+	 * The permission of this group for a module, with the unsaved changes
+	 */
+	private entry(record: any): any {
+		const moduleId = record.moduleId ?? record.id;
+		if (moduleId in this.pending) {
+			return this.pending[moduleId] ?? undefined;
+		}
+		return record.permissions ? record.permissions[this.groupId ?? "null"] : undefined;
+	}
+
 	constructor() {
 		const moduleStore = datasourcestore({
 			dataSource: moduleDS,
@@ -51,8 +68,7 @@ export class GroupModuleTable extends Table<DataSourceStore> {
 				header: t("Permissions"),
 				width: 500,
 				renderer: (columnValue, record, td) => {
-					const groupKey = this.groupId ?? "null";
-					const entry = columnValue ? columnValue[groupKey] : undefined;
+					const entry = this.entry(record);
 					const moduleId = record.moduleId ?? record.id;
 
 					if (!entry) {
@@ -62,7 +78,7 @@ export class GroupModuleTable extends Table<DataSourceStore> {
 					if (this.groupId == "1") {
 						const allRights = Object.keys(entry.rights)
 							.filter(r => r !== 'mayRead' && entry.rights[r])
-							.map(r => t(r));
+							.map(r => t(r, record.package, record.name));
 						return allRights.length ? allRights.join(', ') : t("Use");
 					}
 					const rightKeys = (record.rights as string[]).filter(r => r !== 'mayRead');
@@ -88,29 +104,12 @@ export class GroupModuleTable extends Table<DataSourceStore> {
 						},
 					});
 
-					field.on("change", async ({newValue}) => {
-						const groupKey = this.groupId ?? "null";
-
-						const moduleGetResponse = await moduleDS.get([moduleId]);
-						if (moduleGetResponse.list) {
-							const permissions = moduleGetResponse.list[0].permissions;
-							const freshEntry: any = permissions[groupKey] ?? entry;
-
-							const updatedRights = {
-								...freshEntry.rights,
-								...Object.fromEntries(
-									rightKeys.map(key => [key, (newValue as string[]).includes(key)])
-								)
-							};
-
-							permissions[groupKey] = {
-								...freshEntry,
-								rights: updatedRights
-							};
-
-							await moduleDS.update(moduleId, {permissions});
-							this.store.reload();
+					field.on("change", ({newValue}) => {
+						const rights: Record<string, boolean> = {...entry.rights};
+						for (const key of rightKeys) {
+							rights[key] = (newValue as string[]).includes(key);
 						}
+						this.pending[moduleId] = {...entry, rights};
 					});
 
 					return field;
@@ -124,26 +123,16 @@ export class GroupModuleTable extends Table<DataSourceStore> {
 				sortable: false,
 
 				renderer: (val, record, td, table, rowIndex, col) => {
-					const groupKey = this.groupId ?? "null";
-					const checked = !!(record.permissions && record.permissions[groupKey]);
+					const checked = !!this.entry(record);
 					const disabled = record.package === "core" && this.groupId === "2";
 
 					return checkbox({
 						value: checked,
 						disabled: disabled,
 						listeners: {
-							change: async ({target, newValue}) => {
-								let permissions = record.permissions || {};
-
-								if (newValue) {
-									if (!permissions[groupKey]) {
-										permissions[groupKey] = {rights: {}};
-									}
-								} else {
-									delete permissions[groupKey];
-								}
-
-								await moduleDS.update(record.moduleId ?? record.id, {permissions});
+							change: ({target, newValue}) => {
+								const moduleId = record.moduleId ?? record.id;
+								this.pending[moduleId] = newValue ? (this.entry(record) ?? {rights: {}}) : null;
 
 								(col as CheckboxColumn).fire("change", {
 									checkbox: target,
@@ -152,7 +141,8 @@ export class GroupModuleTable extends Table<DataSourceStore> {
 									storeIndex: rowIndex
 								});
 
-								this.store.reload();
+								// Show or hide the rights of the module
+								this.rerender();
 							}
 						}
 					});
@@ -165,7 +155,35 @@ export class GroupModuleTable extends Table<DataSourceStore> {
 
 	public load(groupId: string) {
 		this.groupId = groupId;
+		this.pending = {};
 
 		void this.store.load();
+	}
+
+	/**
+	 * Save the changed permissions, after the group was saved so a new group has its id
+	 */
+	public async save(groupId: string) {
+		const moduleIds = Object.keys(this.pending);
+		if (!moduleIds.length) {
+			return;
+		}
+
+		// Fresh permissions, other groups may have changed meanwhile
+		const modules = await moduleDS.get(moduleIds);
+		for (const mod of modules.list) {
+			const permissions = {...(mod.permissions ?? {})};
+			const entry = this.pending[mod.id];
+			if (entry) {
+				permissions[groupId] = entry;
+			} else {
+				delete permissions[groupId];
+			}
+			await moduleDS.update(mod.id, {permissions});
+		}
+
+		this.pending = {};
+		this.groupId = groupId;
+		void this.store.reload();
 	}
 }

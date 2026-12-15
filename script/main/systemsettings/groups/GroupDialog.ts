@@ -1,12 +1,12 @@
 import {FormWindow} from "../../../components/index.js";
-import {comp, fieldset, HiddenField, hiddenfield, searchbtn, t, tbar, textfield} from "@intermesh/goui";
+import {comp, Fieldset, fieldset, HiddenField, hiddenfield, searchbtn, t, tbar, textfield} from "@intermesh/goui";
 import {GroupUserTable} from "./GroupUserTable.js";
-import {moduleDS} from "../../../Modules.js";
 import {client} from "../../../jmap/index.js";
 import {GroupModuleTable} from "./GroupModuleTable.js";
 
 export class GroupDialog extends FormWindow {
 	private groupUserTbl: GroupUserTable;
+	private readonly membersFs: Fieldset;
 	private readonly usersField: HiddenField;
 	private readonly moduleTable?: GroupModuleTable;
 
@@ -25,11 +25,23 @@ export class GroupDialog extends FormWindow {
 			),
 			this.usersField = hiddenfield({name: "users"}),
 
-			fieldset({
+			this.membersFs = fieldset({
 					legend: t("Members"),
 					cls: "scroll",
 					flex: 1
 				},
+
+				tbar({},
+					"->",
+					searchbtn({
+						listeners: {
+							input: ({text}) => {
+								this.groupUserTbl.store.setFilter("search", {text: text});
+								void this.groupUserTbl.store.load();
+							}
+						}
+					})
+				),
 
 				this.groupUserTbl = new GroupUserTable(this.usersField)
 			)
@@ -70,19 +82,7 @@ export class GroupDialog extends FormWindow {
 					return;
 				}
 
-				const records = this.moduleTable!.store.data;
-				for (const record of records) {
-					if (record.permissions && record.permissions["null"] !== undefined) {
-						record.permissions[groupId] = record.permissions["null"];
-						delete record.permissions["null"];
-
-						await moduleDS.update(record.moduleId ?? record.id, {
-							permissions: record.permissions
-						});
-					}
-				}
-
-				this.moduleTable!.store.reload();
+				await this.moduleTable!.save(groupId + "");
 			});
 		}
 
@@ -90,6 +90,11 @@ export class GroupDialog extends FormWindow {
 		this.addSharePanel();
 
 		this.on("ready", (ev) => {
+			// Every user is a member of "Everyone", the server refuses changes
+			const isEveryone = this.form.currentId == "2";
+			this.membersFs.hidden = isEveryone;
+			this.usersField.disabled = isEveryone;
+
 			this.groupUserTbl.store.setFilter('sort', {'groupMember': this.form.currentId});
 			this.groupUserTbl.store.load();
 
