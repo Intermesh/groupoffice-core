@@ -177,6 +177,11 @@ body#goui {
 
 .app-settings-panel {
 	@extend .card;
+
+	// Hidden with the items when the panel is collapsed
+	> .item-container {
+		padding-bottom: .8rem;
+	}
 }
 
 // Register and forgot password buttons below the login form. The form's own fieldset already has bottom padding.
