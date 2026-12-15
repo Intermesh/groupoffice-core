@@ -26,10 +26,10 @@ class Appearance extends AbstractModuleSystemSettingsPanel {
 					icon: "image"
 				}),
 
-				this.createColorField("primaryColor", "Primary color", "--fg-main", "1652A1"),
-				this.createColorField("secondaryColor", "Secondary color", "--c-primary", "00B0AD"),
-				this.createColorField("tertiaryColor", "Tertiary color", "--c-secondary", "F3DB00"),
-				this.createColorField("accentColor", "Accent color", "--c-accent", "FF7200")
+				this.createColorField("primaryColor", "Primary color", "--fg-main", "1652A1", t("Header bar, Input focus, Active elements, Links")),
+				this.createColorField("secondaryColor", "Secondary color", "--c-primary", "00B0AD", t("Primary actions, Save buttons")),
+				this.createColorField("tertiaryColor", "Tertiary color", "--c-secondary", "F3DB00", t("Active tab indication")),
+				this.createColorField("accentColor", "Accent color", "--c-accent", "FF7200", t("Badges, warnings"))
 			),
 
 			// Dark theme fieldset
@@ -45,19 +45,20 @@ class Appearance extends AbstractModuleSystemSettingsPanel {
 					icon: "image"
 				}),
 
-				this.createColorField("primaryDark", "Primary color", "--fg-main", "1652A1"),
-				this.createColorField("secondaryDark", "Secondary color", "--c-primary", "00B0AD"),
-				this.createColorField("tertiaryDark", "Tertiary color", "--c-secondary", "F3DB00"),
-				this.createColorField("accentDark", "Accent color", "--c-accent", "FF7200")
+				this.createColorField("primaryDark", "Primary color", "--fg-main", "1652A1", t("Header bar, Input focus, Active elements, Links")),
+				this.createColorField("secondaryDark", "Secondary color", "--c-primary", "00B0AD", t("Primary actions, Save buttons")),
+				this.createColorField("tertiaryDark", "Tertiary color", "--c-secondary", "F3DB00", t("Active tab indication")),
+				this.createColorField("accentDark", "Accent color", "--c-accent", "FF7200", t("Badges, warnings"))
 			)
 
 		)
 	}
 
-	private createColorField(name: string, label: string, property: string, defaultColor: string): Component {
+	private createColorField(name: string, label: string, property: string, defaultColor: string, hint: string): Component {
 		return colorfield({
 			name: name,
 			label: t(label),
+			hint: hint,
 			listeners: {
 				change: ({newValue}) => {
 					document.body.style.setProperty(property, '#' + (newValue || defaultColor));
