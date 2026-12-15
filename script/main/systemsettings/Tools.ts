@@ -26,10 +26,6 @@ class SystemSettingsTools extends AbstractModuleSystemSettingsPanel {
 			buttons.push(this.buildButton(GO.url("filesearch/filesearch/sync"), t("Update filesearch index")));
 		}
 
-		if (modules.isAvailable("community", "calendar")) {
-			buttons.push(this.buildButton(GO.url("calendar/calendar/truncateHolidays"), t("Clear calendar holiday cache")));
-		}
-
 		this.items.add(
 			tbar({},
 				h2(t("Admin tools"))
