@@ -1,12 +1,13 @@
-import {ArrayUtil, btn, comp, Menu, TextField, textfield, router, browser} from "@intermesh/goui";
+import {ArrayUtil, btn, comp, Component, Menu, TextField, textfield, router, browser} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
 import {main} from "./Main.js";
 
 export class Launcher extends Menu {
 	private searchFld;
-	private allButtons;
+	private allButtons: Component[];
 	private modulesContainer;
 	private searchTexts: Record<string, string> = {};
+	private badges: Record<string, number|undefined> = {};
 	constructor() {
 		super();
 
@@ -22,29 +23,7 @@ export class Launcher extends Menu {
 			this.hide();
 		})
 
-		this.allButtons = ArrayUtil.multiSort(main.getPanels(), [{property:"title"}]).map(m => {
-			this.searchTexts[m.id] = (m.id.replace("-", "") + " " + m.title).toLowerCase();
-			return comp({
-					itemId: m.id,
-					cls: "launcher-item"
-				},
-				btn({
-					// A cls of the panel replaces the module icon. An inline background would override the class.
-					...(m.cls ? {cls: m.cls} : {
-						style: {
-							backgroundImage: `url(${client.downloadUrl("core/moduleIcon/" + (m.package ?? "legacy") + "/" + m.module)})`
-						}
-					}),
-					itemId: "btn",
-
-					text: m.title,
-					handler: () => {
-						router.goto(m.id);
-					}
-				}),
-				comp({cls: "goui-badge", hidden:true, itemId: "badge"})
-			)
-		})
+		this.allButtons = this.createButtons();
 
 		this.items.add(
 			this.searchFld = textfield({
@@ -90,6 +69,11 @@ export class Launcher extends Menu {
 		)
 
 		this.on("show", () => {
+			// Modules may add panels after the launcher was created, like the bookmarks that behave as a module
+			if(this.allButtons.length != main.getPanels().length) {
+				this.allButtons = this.createButtons();
+			}
+
 			this.searchFld.value = "";
 			this.modulesContainer.items.replace(...this.allButtons);
 
@@ -101,20 +85,57 @@ export class Launcher extends Menu {
 	}
 
 	/**
-	 * Set the badge of a module. Ignored when the module isn't in the launcher.
+	 * A button for every panel, sorted on title
+	 */
+	private createButtons(): Component[] {
+		const buttons = ArrayUtil.multiSort(main.getPanels(), [{property:"title"}]).map(m => {
+			this.searchTexts[m.id] = (m.id.replace("-", "") + " " + m.title).toLowerCase();
+			return comp({
+					itemId: m.id,
+					cls: "launcher-item"
+				},
+				btn({
+					// A cls of the panel replaces the module icon. An inline background would override the class.
+					...(m.cls ? {cls: m.cls} : {
+						style: {
+							backgroundImage: `url(${client.downloadUrl("core/moduleIcon/" + (m.package ?? "legacy") + "/" + m.module)})`
+						}
+					}),
+					itemId: "btn",
+
+					text: m.title,
+					handler: () => {
+						router.goto(m.id);
+					}
+				}),
+				comp({cls: "goui-badge", hidden:true, itemId: "badge"})
+			)
+		});
+
+		buttons.forEach(b => this.applyBadge(b));
+
+		return buttons;
+	}
+
+	private applyBadge(cmp: Component) {
+		const count = this.badges[cmp.itemId], badge = cmp.findChild("badge")!;
+
+		badge.hidden = !count;
+		badge.text = count ? count.toString() : "";
+	}
+
+	/**
+	 * Set the badge of a module. Kept for a module that isn't in the launcher yet.
 	 */
 	public setBadge(panelId:string, count:number|undefined) {
+		this.badges[panelId] = count;
+
 		const cmp = this.allButtons.find(b => {
 			return b.itemId == panelId;
 		})
 
-		if(!cmp) {
-			return;
+		if(cmp) {
+			this.applyBadge(cmp);
 		}
-
-		const badge = cmp.findChild("badge")!;
-
-		badge.hidden = !count;
-		badge.text = count ? count?.toString() : "";
 	}
 }
