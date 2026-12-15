@@ -31,8 +31,9 @@ export class AuthAllowGroupGrid extends Table<DataSourceStore<JmapDataSource<Aut
 	constructor() {
 		const store = datasourcestore({
 			dataSource: jmapds<AuthAllowGroup>("AuthAllowGroup"),
+			// All rules, they are few and a rule that isn't shown can't be changed
 			queryParams: {
-				limit: 50
+				limit: 0
 			},
 			relations: {
 				group: {
