@@ -6,16 +6,17 @@ body#goui {
 	overflow:hidden;
 }
 
-// iOS draws an installed app (PWA) over the whole screen, but makes the page shorter (innerHeight) and moves it after
-// rotating, which hides the header. A fixed body as high as the screen (100vh) stays in place. !important because
-// index.php sets height:100% inline.
+// iOS moves the page of an installed app (PWA) after rotating, which hides the header. A fixed body has nothing to
+// scroll, so it stays in place. Height auto, with !important because index.php sets height:100% inline, so top and
+// bottom size it.
 @media (display-mode: standalone) {
 	body#goui {
 		position: fixed;
 		top: 0;
-		left: 0;
 		right: 0;
-		height: 100vh !important;
+		bottom: 0;
+		left: 0;
+		height: auto !important;
 	}
 }
 
@@ -46,9 +47,7 @@ body#goui {
 	.header {
 		background-color: var(--c-header-bg);
 		position:relative;
-		// the status bar of an installed iOS app (black-translucent in index.php) is over the top of the page
-		padding-top: env(safe-area-inset-top);
-		height: calc(6.4rem + env(safe-area-inset-top));
+		height: 6.4rem;
 		align-items: center;
 
 		.goui-button {
@@ -230,7 +229,7 @@ body#goui {
 	position: fixed;
 	visibility: visible;
 	right:0;
-	top: calc(#{dp(58)} + env(safe-area-inset-top));
+	top: dp(58);
 	//top: 0;
 	bottom:0;
 	width: 357px;
@@ -321,7 +320,7 @@ button[data-count]::before {
 	position: absolute;
 	pointer-events:none;
 	z-index: 100000;
-	top: calc(#{dp(64)} + env(safe-area-inset-top));
+	top: dp(64);
 	right: 8px;
 	overflow: visible;
 	> div {animation: slide-top .2s ease-out;}
