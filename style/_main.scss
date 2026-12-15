@@ -6,6 +6,19 @@ body#goui {
 	overflow:hidden;
 }
 
+// iOS draws an installed app (PWA) over the whole screen, but makes the page shorter (innerHeight) and moves it after
+// rotating, which hides the header. A fixed body as high as the screen (100vh) stays in place. !important because
+// index.php sets height:100% inline.
+@media (display-mode: standalone) {
+	body#goui {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 100vh !important;
+	}
+}
+
 .groupoffice-logo {
 	// 205 x 43
 	background-image: url("../resources/groupoffice-logo-white.svg");
