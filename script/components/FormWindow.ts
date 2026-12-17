@@ -79,7 +79,7 @@ export abstract class FormWindow<EntityType extends BaseEntity = DefaultEntity, 
 	 * tab that was closed by accident.
 	 *
 	 * The changes are saved while typing and when the page is hidden. When the dialog opens again for the same item, or
-	 * for a new item, it asks to restore them. Saving or closing the dialog removes them, and so does logging out.
+	 * for a new item, it asks to restore them. Saving or closing the dialog removes them, and so does logging out on purpose. The logout after inactivity keeps them.
 	 * Password fields are never stored. Override {@link getDraftValues()} to leave out other sensitive values.
 	 */
 	protected draftRecovery = false;

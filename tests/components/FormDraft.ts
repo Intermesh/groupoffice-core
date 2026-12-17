@@ -10,6 +10,7 @@ describe("FormDraft class", () => {
 	});
 
 	afterEach(() => {
+		FormDraft.saving = true;
 		State.prefix = "";
 		localStorage.clear();
 	});
@@ -51,6 +52,14 @@ describe("FormDraft class", () => {
 			} finally {
 				localStorage.setItem = setItem;
 			}
+		});
+	});
+
+	describe("saving", () => {
+		it("Stores nothing when saving is off", () => {
+			FormDraft.saving = false;
+			expect(new FormDraft("Note", 5).save({name: "After logout"})).to.equal(false);
+			expect(new FormDraft("Note", 5).get()).to.equal(undefined);
 		});
 	});
 

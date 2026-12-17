@@ -26,7 +26,8 @@ export interface FormDraftData {
  * They survive a browser crash or a tab that was closed by accident, so the dialog can offer to restore them.
  * {@link FormWindow} uses this when `draftRecovery` is enabled.
  *
- * Drafts are stored per user through {@link State}, removed on logout and expire after {@link maxAge}.
+ * Drafts are stored per user through {@link State}, removed on logout (not on the logout after inactivity) and expire
+ * after {@link maxAge}.
  */
 export class FormDraft {
 
@@ -34,6 +35,12 @@ export class FormDraft {
 	 * Drafts older than this number of milliseconds are removed
 	 */
 	public static maxAge = 7 * 24 * 60 * 60 * 1000;
+
+	/**
+	 * Set to false to stop storing drafts. A logout does that, because open dialogs save their draft again when the
+	 * page reloads.
+	 */
+	public static saving = true;
 
 	private static readonly idPrefix = "draft-";
 
@@ -86,9 +93,13 @@ export class FormDraft {
 	 *
 	 * @param values The modified form values
 	 * @param modifiedAt modifiedAt of the entity when it was loaded
-	 * @return false if the browser refused to store it, for example because the storage is full
+	 * @return false if it wasn't stored: the browser refused it, for example because the storage is full, or
+	 *   {@link saving} is off
 	 */
 	public save(values: Record<string, any>, modifiedAt?: string): boolean {
+		if(!FormDraft.saving) {
+			return false;
+		}
 		const draft: FormDraftData = {savedAt: Date.now(), modifiedAt, values};
 		try {
 			State.get().setItem(this.id, draft);
