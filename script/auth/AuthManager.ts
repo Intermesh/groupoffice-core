@@ -2,6 +2,7 @@ import {User} from "./User.js";
 import {Observable, ObservableEventMap, root, t} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
 import {LoginWindow} from "./LoginWindow.js";
+import {FormDraft} from "../components/FormDraft.js";
 
 interface AuthManagerEventMap extends ObservableEventMap {
 	login: {loginWindow: LoginWindow}
@@ -47,6 +48,9 @@ class AuthManager extends Observable<AuthManagerEventMap> {
 	 */
 	public async logout() {
 		root.mask();
+
+		// Unsaved form changes of this user must not stay in the browser
+		FormDraft.removeAll();
 		try {
 			await client.logout();
 		} catch(e) {
