@@ -25,6 +25,7 @@ import {LegacyApi} from "../LegacyApi.js";
 import {client, jmapds} from "../jmap/index.js";
 import {AclLevel} from "../auth/index.js";
 import {modules} from "../Modules.js";
+import {files} from "../files/Files.js";
 
 interface FileRecord {
 	id: number,
@@ -77,17 +78,9 @@ export async function checkEntityFolder(entityName: string, entityId: string | n
 export async function browseEntityFolder(entityName: string, entityId: string | number): Promise<number> {
 	const folderId = await checkEntityFolder(entityName, entityId);
 
-	const fb = GO.files.openFolder(folderId);
-	fb.model_name = entityName;
-	fb.model_id = entityId;
+	await files.browseFolder(folderId, {name: entityName, id: entityId});
 
-	return new Promise(resolve => {
-		GO.files.fileBrowserWin.on("hide", () => {
-			fb.model_id = null;
-			fb.model_name = null;
-			resolve(folderId);
-		}, undefined, {single: true});
-	});
+	return folderId;
 }
 
 /**
@@ -359,23 +352,23 @@ export class FilesDetailPanel extends Component {
 
 	private open(record: FileRecord) {
 		if (record.extension == "folder") {
-			GO.files.openFolder(this.folderId, record.id);
+			files.openFolder(this.folderId!, record.id);
 		} else if (modules.isAvailable("legacy", "files")) {
-			GO.files.openFile({id: record.id});
+			files.openFile(record.id);
 		} else {
 			this.download(record);
 		}
 	}
 
 	private download(record: FileRecord) {
-		go.util.downloadFile(GO.url("files/file/download", {id: record.id, inline: "0"}));
+		files.download(record.id);
 	}
 
 	private showProperties(record: FileRecord) {
 		if (record.extension == "folder") {
-			GO.files.showFolderPropertiesDialog(record.id);
+			files.showFolderProperties(record.id);
 		} else {
-			GO.files.showFilePropertiesDialog(record.id);
+			files.showFileProperties(record.id);
 		}
 	}
 
