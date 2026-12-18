@@ -474,6 +474,16 @@ class Main extends Component<MainPanelEventMap> {
 			return;
 		}
 
+		if(fp.m == "email" && fp.f == "showComposer") {
+			// The mailto handler: write it with the program the user chose, see go.showComposer(). Only what a mailto
+			// link has, as text: the composer escapes or sanitises it.
+			const values = fp.p?.values ?? {}, str = (v: unknown) => typeof v == "string" ? v : "";
+			if(typeof go?.showComposer == "function") {
+				go.showComposer({values: {to: str(values.to), cc: str(values.cc), bcc: str(values.bcc), subject: str(values.subject), body: str(values.body)}});
+			}
+			return;
+		}
+
 		const fn = GO[fp.m]?.[fp.f];
 		if(typeof fn != "function") {
 			// The module isn't available to this user
