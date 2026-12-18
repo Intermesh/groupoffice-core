@@ -916,15 +916,20 @@ class Main extends Component<MainPanelEventMap> {
 
 		let cmp = this.container.findChild(panelId);
 		if (!cmp) {
-			cmp = m.callback();
-			cmp.title = m.title;
-			cmp.itemId = panelId;
+			// the panel translates with its module while it's created and rendered: the default module is that of the
+			// module that was set last, like the one that loaded last
+			cmp = translate.withModule(m.package, m.module, () => {
+				const panel = m.callback();
+				panel.title = m.title;
+				panel.itemId = panelId;
 
-			if(!this.menu.findItem(panelId)) {
-				this.addPanelMenuItem(m);
-			}
+				if(!this.menu.findItem(panelId)) {
+					this.addPanelMenuItem(m);
+				}
 
-			this.container.items.add(cmp);
+				this.container.items.add(panel);
+				return panel;
+			});
 
 			this.fire("mainpanelcreated", {panel:cmp})
 		}

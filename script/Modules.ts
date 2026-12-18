@@ -655,8 +655,10 @@ class Modules {
 						for(let route in p.routes) {
 
 							router.add(new RegExp(route), (...args) =>{
-								// @ts-ignore
-								return p.routes![route].bind(main.openPanel(panelId) as unknown as T)(...args);
+								return translate.withModule(config.package, config.name, () =>
+									// @ts-ignore
+									p.routes![route].bind(main.openPanel(panelId) as unknown as T)(...args)
+								);
 							});
 						}
 					}
