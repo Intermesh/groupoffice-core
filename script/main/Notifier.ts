@@ -102,6 +102,8 @@ export class Notifier extends Observable {
 	/** Runs the checks one after the other */
 	private checking: Promise<void> = Promise.resolve()
 	private checkIntervalId?: ReturnType<typeof setInterval>
+	/** What each card shows, see updateCard() */
+	private readonly cardContents = new WeakMap<Component, {title: string, text: string, textComp: Component}>()
 	private msgList: List
 	private notificationRenderers: {[entityType:string]: (alert:any, closeFn: ()=>void) => Promise<INotification | undefined> | INotification | undefined} = {};
 	private lastCount: number = 0;
@@ -234,7 +236,8 @@ export class Notifier extends Observable {
 	 * Show the alerts that are due and remove the ones that expired
 	 *
 	 * Runs after every load and every 30 seconds. An alert becomes due by the time passing, so it doesn't need a load
-	 * from the server. A change on the server reloads the alert store.
+	 * from the server. A change on the server reloads the alert store. The text of the shown alerts is made again, as it
+	 * may depend on the time, like "Starts in 5 minutes".
 	 */
 	private check(): Promise<void> {
 		this.checking = this.checking
@@ -245,9 +248,15 @@ export class Notifier extends Observable {
 
 	private async doCheck() {
 		const now = new Date(), loadCount = this.loadCount;
-		const due = this.alerts.filter(alert => alertState(alert, now) === 'due' && jmapds(alert.entity));
+		const due = this.alerts.filter(alert => alertState(alert, now) === 'due' && jmapds(alert.entity)),
+			unresolved = due.filter(alert => !alert.resolved),
+			// the notifications of the others are rendered again
+			rendered = due.filter(alert => alert.resolved && alert.notification);
 
-		await Promise.all(due.filter(alert => !alert.resolved).map(alert => this.resolve(alert)));
+		await Promise.all([
+			...unresolved.map(alert => this.resolve(alert)),
+			...rendered.map(alert => this.render(alert))
+		]);
 		if(loadCount !== this.loadCount) {
 			return; // the check after the load shows the new alerts
 		}
@@ -270,8 +279,15 @@ export class Notifier extends Observable {
 			}
 		}
 
+		let redraw = false;
+		for(const alert of rendered) {
+			if(alert.notification && !this.updateCard(alert.notification)) {
+				redraw = true;
+			}
+		}
+
 		const key = shown.map(alert => alert.id).join(',');
-		if(key === this.dueKey) {
+		if(key === this.dueKey && !redraw) {
 			return;
 		}
 		this.dueKey = key;
@@ -305,14 +321,46 @@ export class Notifier extends Observable {
 			alert.entityData = null;
 		}
 		if(alert.entityData) {
-			try {
-				alert.notification = await this.resolveNotification(alert);
-			} catch (e) {
-				// Not shown, but the other alerts are
-				console.warn("Failed to render alert", e, alert);
-			}
+			await this.render(alert);
 		}
 		alert.resolved = true;
+	}
+
+	/**
+	 * Make the notification of an alert
+	 *
+	 * When it fails the alert keeps the notification it had, or isn't shown. The other alerts are shown.
+	 */
+	private async render(alert: AlertEntity) {
+		try {
+			const notification = await this.resolveNotification(alert);
+			// the card that shows the previous notification
+			notification.card ??= alert.notification?.card;
+			alert.notification = notification;
+		} catch (e) {
+			console.warn("Failed to render alert", e, alert);
+		}
+	}
+
+	/**
+	 * Show the new text of a notification in the card that shows it, without drawing the list again. That would close a
+	 * menu that the user opened and lose a click on the card.
+	 *
+	 * @return false when the card must be drawn again, because the title changed
+	 */
+	private updateCard(notification: INotification): boolean {
+		const card = notification.card;
+		if(!card) {
+			return true; // not drawn yet, the list draws it with this notification
+		}
+		const shown = this.cardContents.get(card);
+		if(!shown || shown.title !== (notification.title ?? '')) {
+			return false;
+		}
+		if(shown.text !== notification.text) {
+			shown.text = shown.textComp.text = notification.text;
+		}
+		return true;
 	}
 
 	/**
@@ -708,7 +756,8 @@ export class Notifier extends Observable {
 	private card(msg: INotification)
 	{
 		const rm = () => this.close(msg);
-		const items: Component[] = [comp({text:msg.text})];
+		const text = comp({text:msg.text});
+		const items: Component[] = [text];
 		const actions = [msg.actions?.primary,msg.actions?.secondary].filter(Boolean);
 		if(msg.category==='progress') {
 			const bar = comp({tagName:'progress'});
@@ -747,6 +796,7 @@ export class Notifier extends Observable {
 			}
 		}
 		msg.card = card; // possible ref for changes
+		this.cardContents.set(card, {title: msg.title ?? '', text: msg.text, textComp: text});
 
 		return card.on('render', e => {
 			if(msg.onClick) {
