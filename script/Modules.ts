@@ -7,6 +7,7 @@ import {DetailPanel} from "./components/DetailPanel.js";
 import {LanguageField} from "./components/form/LanguageField.js";
 import {AppSettingsPanel, moduleSystemSettings, main, moduleSettings,} from "./main/index.js";
 import {CustomField} from "./customfields/index.js";
+import {collectExtensions} from "./ModuleExtensions.js";
 
 export type EntityFilterType = "string" | "number" | "date" | "select" | "link";
 export interface EntityFilterConfig {
@@ -180,6 +181,15 @@ export interface ModuleConfig<T extends CmpMap>  {
 	 * Panels added to the sustem settings dialog
 	 */
 	systemSettingsPanels?: (new () => Component)[]
+
+	/**
+	 * Additions to what other modules show, by extension point
+	 *
+	 * The module that offers a point names it and gives the type of its items, like "community/email/emailActions" for
+	 * the actions on an e-mail. That module reads them with {@link Modules.getExtensions()}, so it doesn't need to know
+	 * the modules that add to it.
+	 */
+	extensions?: Record<string, unknown[]>
 
 	/**
 	 * Used by legacy ExtJS module. It will render as a main panel
@@ -784,6 +794,17 @@ class Modules {
 	public addSystemSettingsPanel(pkg: string, module: string, id:string, title: string,  icon: MaterialIcon, callback: () => Component | Promise<Component>) {
 
 		console.error("Deprecated addSystemSettings() call")
+	}
+
+	/**
+	 * The additions of the modules to an extension point, see {@link ModuleConfig.extensions}
+	 *
+	 * Only those of modules the current user may use, in the order the modules registered.
+	 *
+	 * @param point The name of the extension point, like "community/email/emailActions"
+	 */
+	public getExtensions<T>(point: string): T[] {
+		return collectExtensions<T>(Object.values(this.clientModules), point, (pkg, name) => this.isAvailable(pkg, name));
 	}
 
 	/**
