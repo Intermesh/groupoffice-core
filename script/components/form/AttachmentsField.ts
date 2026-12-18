@@ -79,36 +79,25 @@ export class AttachmentsField extends Component {
 						cls: "primary",
 						icon: "attach_file",
 						title: t("Attach file"),
-						menu: menu({},
-							btn({
-								text: t("Upload"),
-								icon: "upload",
-								handler: async () => {
-									const files = await browser.pickLocalFiles(true);
-									this.mask();
-									const blobs = await client.uploadMultiple((files));
-									this.unmask();
-
-									const attachments = this.attachments.value;
-									blobs.forEach((blob: any) => {
-										attachments.push({
-											name: blob.name,
-											blobId: blob.id,
-											inline: false,
-											attachment: true,
-										})
+						handler: async () => {
+							const files = await browser.pickLocalFiles(true);
+							this.mask();
+							try {
+								const blobs = await client.uploadMultiple(files);
+								const attachments = this.attachments.value;
+								blobs.forEach((blob: any) => {
+									attachments.push({
+										name: blob.name,
+										blobId: blob.id,
+										inline: false,
+										attachment: true,
 									})
-									this.attachments.value = attachments;
-								}
-							}),
-							btn({
-								icon: "folder",
-								text: t("Add from Group-Office"),
-								handler: () => {
-									// ...
-								}
-							})
-						)
+								})
+								this.attachments.value = attachments;
+							} finally {
+								this.unmask();
+							}
+						}
 					}
 				)
 			)
