@@ -43,7 +43,7 @@ class ActiveItem {
 	public isEnabled(): boolean {
 		// Not modules.isAvailable(): importing Modules.ts here would run it before the client exists, because
 		// DetailPanel imports this file while the client is still loading.
-		return go.Modules.isAvailable("business", "mcp");
+		return go.Modules.isAvailable("community", "mcp");
 	}
 
 	/**

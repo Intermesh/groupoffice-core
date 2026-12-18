@@ -1,4 +1,5 @@
 export * from './FormWindow.js';
+export * from './FormDraft.js';
 export * from './DetailPanel.js';
 export * from './PrincipalCombo.js';
 

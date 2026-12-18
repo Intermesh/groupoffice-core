@@ -2,6 +2,7 @@ import {User} from "./User.js";
 import {Observable, ObservableEventMap, root, t} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
 import {LoginWindow} from "./LoginWindow.js";
+import {FormDraft} from "../components/FormDraft.js";
 
 interface AuthManagerEventMap extends ObservableEventMap {
 	login: {loginWindow: LoginWindow}
@@ -44,9 +45,18 @@ class AuthManager extends Observable<AuthManagerEventMap> {
 	 * Log out and reload to show the login
 	 *
 	 * The logout button, the legacy go.AuthenticationManager.logout() and the logout after inactivity use this.
+	 *
+	 * @param removeDrafts Remove the unsaved form changes of {@link FormDraft}. The logout after inactivity keeps them,
+	 *   so work isn't lost when the user didn't log out on purpose.
 	 */
-	public async logout() {
+	public async logout(removeDrafts = true) {
 		root.mask();
+
+		if(removeDrafts) {
+			// Unsaved form changes of this user must not stay in the browser
+			FormDraft.saving = false;
+			FormDraft.removeAll();
+		}
 		try {
 			await client.logout();
 		} catch(e) {

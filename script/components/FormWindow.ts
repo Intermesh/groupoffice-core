@@ -12,7 +12,10 @@ import {
 	DataSourceFormEventMap,
 	DefaultEntity,
 	EntityID,
+	Format,
+	FunctionUtil,
 	t,
+	ThrottledFunction,
 	tbar,
 	Toolbar,
 	translate,
@@ -26,6 +29,7 @@ import {Link} from "../model/Link";
 import {customFields} from "../customfields/CustomFields";
 import {FormFieldset} from "../customfields/FormFieldset";
 import {entities} from "../Entities.js";
+import {FormDraft} from "./FormDraft.js";
 
 
 /**
@@ -69,6 +73,24 @@ export abstract class FormWindow<EntityType extends BaseEntity = DefaultEntity, 
 	private readonly browseLinksBtn: LinkBrowseButton;
 
 	protected closeOnSave = true;
+
+	/**
+	 * Keep unsaved changes in the browser while the user works, so they can be restored after a browser crash or a
+	 * tab that was closed by accident.
+	 *
+	 * The changes are saved while typing and when the page is hidden. When the dialog opens again for the same item, or
+	 * for a new item, it asks to restore them. Saving or closing the dialog removes them, and so does logging out on purpose. The logout after inactivity keeps them.
+	 * Password fields are never stored. Override {@link getDraftValues()} to leave out other sensitive values.
+	 */
+	protected draftRecovery = false;
+
+	private draft?: FormDraft;
+	private draftSaver?: ThrottledFunction<() => void>;
+	private draftInterval?: ReturnType<typeof setInterval>;
+	private draftTouched = false;
+	private draftStored = false;
+	private lastDraftJson?: string;
+	private loadedModifiedAt?: string;
 
 	/**
 	 * Constructor
@@ -164,6 +186,176 @@ export abstract class FormWindow<EntityType extends BaseEntity = DefaultEntity, 
 			return this.onBeforeClose(byUser);
 		})
 
+		this.form.on("load", ({data}) => {
+			this.loadedModifiedAt = (data as any)?.modifiedAt;
+		});
+
+		this.on("ready", () => {
+			void this.startDraftRecovery();
+		});
+
+		this.form.on("save", () => {
+			if(this.draft) {
+				this.draft.remove();
+				// a new item has an id now, when the window stays open
+				this.draft = new FormDraft(this.entityName, this.form.currentId);
+				this.draftStored = false;
+				this.lastDraftJson = undefined;
+				this.draftTouched = false;
+			}
+		});
+
+		// Closing on purpose discards the draft. A crash or closed tab doesn't fire this.
+		this.on("close", () => {
+			this.stopDraftRecovery(true);
+		});
+	}
+
+	/**
+	 * The values to store in the draft. Returns the modified values without password fields.
+	 *
+	 * Override this to leave out sensitive values. Return undefined to store nothing and remove the stored draft.
+	 */
+	protected getDraftValues(): Record<string, any> | undefined {
+		const values: Record<string, any> = this.form.modified;
+		this.form.findFields().forEach(field => {
+			if(field.name && (field as any).type === "password") {
+				delete values[field.name];
+			}
+		});
+		return values;
+	}
+
+	/**
+	 * Put the values of a draft in the form. Fields that no longer exist are skipped.
+	 *
+	 * @param values The stored values of {@link getDraftValues()}
+	 */
+	protected restoreDraft(values: Record<string, any>): void | Promise<void> {
+		for(const name in values) {
+			const field = this.form.findFields(name)[0];
+			if(field) {
+				field.value = values[name];
+			}
+		}
+	}
+
+	private async startDraftRecovery() {
+		if(!this.draftRecovery) {
+			return;
+		}
+
+		this.stopDraftRecovery(false);
+
+		const draft = this.draft = new FormDraft(this.entityName, this.form.currentId);
+		const saved = draft.get();
+		if(saved) {
+			let text = t("Changes from {date} were not saved. Do you want to restore them?")
+				.replace("{date}", Format.smartDateTime(new Date(saved.savedAt)));
+			if(saved.modifiedAt && this.loadedModifiedAt && saved.modifiedAt !== this.loadedModifiedAt) {
+				text += " " + t("This item was changed after that.");
+			}
+
+			const restore = await Window.confirm(text, t("Restore unsaved changes"));
+			if(this.draft !== draft) {
+				// closed or loaded again in the meantime
+				return;
+			}
+			if(restore) {
+				await this.restoreDraft(saved.values);
+				if(this.draft !== draft) {
+					return;
+				}
+				this.draftStored = true;
+				this.draftTouched = true;
+			} else {
+				draft.remove();
+			}
+		}
+
+		this.draftSaver = FunctionUtil.throttle(1000, 5000, () => this.saveDraft());
+
+		// "input" fires on every keystroke, also in an HTML editor. "change" covers selects and checkboxes.
+		this.form.el.addEventListener("input", this.onDraftInput);
+		this.form.el.addEventListener("change", this.onDraftInput);
+		this.el.addEventListener("pointerdown", this.onDraftTouch, true);
+		this.el.addEventListener("keydown", this.onDraftTouch, true);
+
+		// Values set from code, like a pick from a combo list, don't fire DOM events in the form
+		this.draftInterval = setInterval(() => {
+			if(this.draftTouched) {
+				this.saveDraft();
+			}
+		}, 10000);
+
+		document.addEventListener("visibilitychange", this.onDraftPageHide);
+		window.addEventListener("pagehide", this.onDraftPageHide);
+	}
+
+	private stopDraftRecovery(remove: boolean) {
+		if(!this.draft) {
+			return;
+		}
+
+		this.draftSaver?.cancel();
+		clearInterval(this.draftInterval);
+		this.form.el.removeEventListener("input", this.onDraftInput);
+		this.form.el.removeEventListener("change", this.onDraftInput);
+		this.el.removeEventListener("pointerdown", this.onDraftTouch, true);
+		this.el.removeEventListener("keydown", this.onDraftTouch, true);
+		document.removeEventListener("visibilitychange", this.onDraftPageHide);
+		window.removeEventListener("pagehide", this.onDraftPageHide);
+
+		if(remove) {
+			this.draft.remove();
+		}
+		this.draft = undefined;
+		this.draftSaver = undefined;
+		this.draftTouched = false;
+		this.draftStored = false;
+		this.lastDraftJson = undefined;
+	}
+
+	private onDraftInput = () => {
+		this.draftTouched = true;
+		this.draftSaver?.();
+	}
+
+	private onDraftTouch = () => {
+		this.draftTouched = true;
+	}
+
+	private onDraftPageHide = () => {
+		if(document.visibilityState === "hidden" && this.draftTouched) {
+			this.draftSaver?.cancel();
+			this.saveDraft();
+		}
+	}
+
+	private saveDraft() {
+		if(!this.draft) {
+			return;
+		}
+
+		const values = this.getDraftValues();
+		if(!values || !Object.keys(values).length) {
+			if(this.draftStored) {
+				this.draft.remove();
+				this.draftStored = false;
+				this.lastDraftJson = undefined;
+			}
+			return;
+		}
+
+		const json = JSON.stringify(values);
+		if(json === this.lastDraftJson) {
+			return;
+		}
+
+		if(this.draft.save(values, this.loadedModifiedAt)) {
+			this.draftStored = true;
+			this.lastDraftJson = json;
+		}
 	}
 
 	protected onBeforeClose(byUser: boolean) {
