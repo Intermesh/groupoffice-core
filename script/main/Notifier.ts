@@ -120,8 +120,8 @@ export class Notifier extends Observable {
 						continue;
 					}
 					if(alert.staleAt && now > new Date(alert.staleAt)) {
-						//jmapds("Alert").destroy(alert.id);
-						console.warn("Removing stale alert: ", alert);
+						// Expired, for example because the event ended. The garbage collection deletes it on the server.
+						continue;
 					}
 					const ds = jmapds(alert.entity);
 					if(!ds) continue; // no dataSource for entity type found
@@ -313,6 +313,11 @@ export class Notifier extends Observable {
 			console.warn("Failed to render alert", e, alert);
 		}
 		notification ??= this.defaultNotificationRenderer(alert, closeFn);
+
+		if(!notification.stale && alert.staleAt) {
+			// The card disappears when the alert expires, also when a module renders it
+			notification = {...notification, stale: new Date(alert.staleAt)};
+		}
 
 		notification.onClose ??= closeFn;
 		notification.onClick ??= () => entities.get(alert.entity).goto(alert.entityId);
