@@ -278,13 +278,19 @@ body#goui {
 			h3 {
 				margin: dp(2) 0;
 				color: var(--fg-text);
+				// Icon, title and close button in a row. With floats a long title pushed the icon to the next line, and the
+				// text below flowed next to it.
+				display: flex;
+				align-items: flex-start;
 				> button {
 					padding:.2rem !important;
-					float:right;
+					margin-left: auto;
+					flex: none;
 					transform: scale(.8);
 				}
 				> i {
-					float:left;
+					order: -1; // it comes after the title in the HTML
+					flex: none;
 					font-size: .8em;
 					margin-right: dp(8);
 				}
