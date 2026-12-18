@@ -24,7 +24,10 @@ import {jmapds} from "../../jmap/index.js";
 import {SlideOutWest} from "../SlideOutWest.js";
 
 
-interface RecipientPickerComponent extends Component {
+/**
+ * A card of the {@link RecipientPicker}. A module can add one with {@link RecipientPicker.addType}.
+ */
+export interface RecipientPickerComponent extends Component {
 	/**
 	 * Get all results. When not implemented the "Add all results" button is hidden.
 	 */
@@ -32,7 +35,7 @@ interface RecipientPickerComponent extends Component {
 	getSelected(): Recipient[] | Promise<Recipient[]>;
 }
 
-interface Recipient {
+export interface Recipient {
 	id: EntityID;
 	name: string;
 	email: string | undefined;
@@ -46,45 +49,19 @@ interface RecipientPickerEventMap extends WindowEventMap {
 	}
 }
 
-function contactToRecipient(contact:any) : Recipient {
+/**
+ * A contact as recipient
+ *
+ * @param contact The contact, with at least the properties id, name, photoBlobId and emailAddresses
+ * @param email The e-mail address to use. Without it the first address of the contact is used.
+ */
+export function contactToRecipient(contact:any, email?: string) : Recipient {
 	return {
 		entity: "Contact",
 		id: "Contact:"+contact.id,
 		avatarId: contact.photoBlobId,
 		name: contact.name,
-		email: contact.emailAddresses[0]?.email,
-	}
-}
-
-export class AddressBookPicker extends ExtJSWrapper implements RecipientPickerComponent{
-	constructor() {
-		super( new go.modules.community.addressbook.SelectDialogPanel({title: undefined}));
-
-		this.title = t("Contacts");
-		this.cls = "fit";
-
-		this.extJSComp.on("selectsingle", ( cmp:any,name:string,email:string, id:string) => {
-			const recipient:Recipient = {
-				id: "Contact:" + id,
-				email,
-				name,
-				entity: "Contact",
-				avatarId: undefined
-			}
-
-			const dlg = this.findAncestorByType(RecipientPicker)!;
-			dlg.fire("select", {recipients: [recipient]});
-			dlg.close();
-		})
-	}
-
-	async getAll(): Promise<Recipient[]> {
-		const ids = await this.extJSComp.addAll();
-		return jmapds("Contact").get(ids).then(r => r.list.map(contactToRecipient));
-	}
-
-	getSelected(): Recipient[] {
-		return this.extJSComp.grid.getSelectionModel().getSelections().map((r:any) => contactToRecipient(r.data));
+		email: email ?? contact.emailAddresses?.[0]?.email,
 	}
 }
 
@@ -123,7 +100,7 @@ export class AddressListPicker extends ExtJSWrapper implements RecipientPickerCo
 		}
 
 		if(this.entityName == "Contact") {
-			return jmapds("Contact").get(ids).then(r => r.list.map(contactToRecipient));
+			return jmapds("Contact").get(ids).then(r => r.list.map(c => contactToRecipient(c)));
 		}
 
 		return principalDS.get(ids).then(r => r.list.map(p => ({
@@ -138,11 +115,24 @@ export class AddressListPicker extends ExtJSWrapper implements RecipientPickerCo
 
 export class RecipientPicker extends Window<RecipientPickerEventMap> {
 
+	private static readonly addedTypes: (new () => RecipientPickerComponent)[] = [];
+
 	/**
-	 * The default picker cards: users, contacts and the address lists of the newsletters module if available
+	 * Adds a card to the pickers with the default types. Modules use it for the people they hold, like the address book
+	 * module for contacts. Call it when the module loads.
+	 *
+	 * @param type The class of the card
+	 */
+	public static addType(type: new () => RecipientPickerComponent) {
+		RecipientPicker.addedTypes.push(type);
+	}
+
+	/**
+	 * The default picker cards: users, the cards that modules added with {@link addType} and the address lists of the
+	 * newsletters module if available
 	 */
 	public static defaultTypes(): (new () => RecipientPickerComponent)[] {
-		const types: (new () => RecipientPickerComponent)[] = [UserPicker, AddressBookPicker];
+		const types: (new () => RecipientPickerComponent)[] = [UserPicker, ...RecipientPicker.addedTypes];
 		// go.Modules (ExtJS) instead of modules from Modules.ts, which imports the components and would make a circular import
 		if(go.Modules.isAvailable("business", "newsletters")) {
 			types.push(
