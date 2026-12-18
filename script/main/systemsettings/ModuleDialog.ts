@@ -1,5 +1,5 @@
 import {FormWindow} from "../../components/index.js";
-import {displayfield, fieldset, t} from "@intermesh/goui";
+import {displayfield, fieldset, t, translate} from "@intermesh/goui";
 import {moduleSystemSettings, ModuleInfo} from "./SystemSettingsModules.js";
 import {ModulePermissionPanel} from "./ModulePermissionPanel.js";
 
@@ -31,7 +31,9 @@ export class ModuleDialog extends FormWindow {
 			)
 		);
 
-		this.generalTab.items.add(...moduleSystemSettings.getPanels(moduleInfo.package, moduleInfo.name).map(c => new c));
+		// with the translations of the module, see translate.withModule()
+		this.generalTab.items.add(...translate.withModule(moduleInfo.package, moduleInfo.name,
+			() => moduleSystemSettings.getPanels(moduleInfo.package, moduleInfo.name).map(c => new c)));
 
 		const permissionPanel = this.permissionPanel = new ModulePermissionPanel(moduleInfo);
 		permissionPanel.cls = "fit";

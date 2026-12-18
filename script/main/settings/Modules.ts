@@ -1,8 +1,16 @@
-import {ArrayUtil, comp, Panel, t, Window} from "@intermesh/goui";
+import {ArrayUtil, comp, Panel, t, translate, Window} from "@intermesh/goui";
 import {AbstractSettingsPanel} from "./AbstractSettingsPanel.js";
 import {userSettingsPanels} from "./UserSettingsWindow.js";
 import {User} from "../../auth/index.js";
 import {modules} from "../../Modules.js";
+
+/**
+ * Run a function with the module of a panel as the default translation module, as the panels of Main are created. The
+ * default module is otherwise that of the module that was set last.
+ */
+function withModuleOf<T>(module: {package?: string, name?: string}, fn: () => T): T {
+	return module.package && module.name ? translate.withModule(module.package, module.name, fn) : fn();
+}
 
 class Modules extends AbstractSettingsPanel {
 	constructor() {
@@ -13,7 +21,7 @@ class Modules extends AbstractSettingsPanel {
 		this.items.add(
 			comp({cls: "user-settings-modules"},
 			...ArrayUtil.multiSort(moduleSettings.getPanels().map(e => {
-				const p = new e.cmp;
+				const p = withModuleOf(e, () => new e.cmp);
 				p.modulePackage = e.package;
 				p.moduleName = e.name;
 				return p;
@@ -36,7 +44,7 @@ class Modules extends AbstractSettingsPanel {
 		});
 
 		return Promise.all(this.allowedPanels.map(p => {
-			return p.load(user).catch(e => {
+			return withModuleOf({package: p.modulePackage, name: p.moduleName}, () => p.load(user)).catch(e => {
 				console.error("Load error in module panel: ", p, e);
 			});
 		}));
