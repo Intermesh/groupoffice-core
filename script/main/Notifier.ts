@@ -14,16 +14,19 @@ import {
 	list, store, Store, List, datasourcestore, Format, DefaultEntity, Component, Config
 } from "@intermesh/goui";
 import {jmapds, entities, principalDS, client} from "../index";
+import {alertState} from "./AlertState.js";
 
 
 export interface AlertEntity extends DefaultEntity{
 	createdBy: string
 	// data from db
 	data:any
-	// set client side by this onBeforeLoad event
+	// set client side by check(): the entity, or null when it no longer exists
 	entityData:any
-	// set client side by this onBeforeLoad event, see resolveNotification()
+	// set client side by check(), see resolveNotification()
 	notification?: INotification
+	// set client side by check() when the entity and notification were loaded
+	resolved?: boolean
 	// entitytype  name
 	entity: string
 	entityId: string
@@ -56,6 +59,8 @@ const soundPath = resourcePath + 'sounds/';
 const soundFiles: Record<SoundType, string> = {question: 'question', email: 'email', reminder: 'email'};
 const defaultIcon = iconPath+'reminder.png'
 const seconds = (when: Date) => Math.ceil((when.getTime() - (new Date()).getTime()) / 1000);
+/** How often to check for alerts that became due or expired */
+const checkInterval = 30000;
 
 
 // Sound that the browser refused to play because the user didn't interact with the page yet.
@@ -84,10 +89,21 @@ export class Notifier extends Observable {
 	private panel!: Component
 	private count = 0
 	private alertCount = 0;
+	/** All alerts of the user, including the ones that aren't due yet */
 	private alertStore;
+	/** The alerts that are shown, see check() */
+	private readonly dueStore: Store<AlertEntity>
+	/** The alerts of the last load */
+	private alerts: AlertEntity[] = []
+	/** IDs of the alerts in dueStore, so it only changes when other alerts are due. Undefined after a load. */
+	private dueKey?: string
+	/** Counts the loads, so a check that was waiting doesn't show the alerts of an older load */
+	private loadCount = 0
+	/** Runs the checks one after the other */
+	private checking: Promise<void> = Promise.resolve()
+	private checkIntervalId?: ReturnType<typeof setInterval>
 	private msgList: List
 	private notificationRenderers: {[entityType:string]: (alert:any, closeFn: ()=>void) => Promise<INotification | undefined> | INotification | undefined} = {};
-	private nextTriggerIntervalId?: any
 	private lastCount: number = 0;
 	private _keepButtonVisible = false;
 	/** IDs of the alerts that were in the panel, see showNewAlerts() */
@@ -98,57 +114,23 @@ export class Notifier extends Observable {
 
 		this.store = store<INotification>({data:[]});
 
+		this.dueStore = store<AlertEntity>({data:[]});
+
 		this.alertStore = datasourcestore({
 			dataSource:jmapds<AlertEntity>('Alert'),
 			// The count on the button, the desktop notifications and closing the push notifications depend on it, while
 			// the panel with the list is usually closed
 			reloadWhenHidden: true,
-			onBeforeLoad: async (records: AlertEntity[]): Promise<any[]> => { // add dynamic relations
-
-				// Before the filters below: the alerts that aren't due yet still exist
+			onBeforeLoad: async (records: AlertEntity[]): Promise<any[]> => {
+				// All alerts, also the ones that aren't due yet
 				void this.closeDismissedPushNotifications(records);
 
-				const promises:Promise<any>[] = [];
-				const alerts: any[] = [];
-				const now = new Date();
-				let nextTrigger = null;
-				for(const alert of records) {
-					const triggerDate = new Date(alert.triggerAt);
-					if(triggerDate > now) {
-						if(!nextTrigger || triggerDate < nextTrigger)
-							nextTrigger = triggerDate;
-						continue;
-					}
-					if(alert.staleAt && now > new Date(alert.staleAt)) {
-						// Expired, for example because the event ended. The garbage collection deletes it on the server.
-						continue;
-					}
-					const ds = jmapds(alert.entity);
-					if(!ds) continue; // no dataSource for entity type found
-					alerts.push(alert);
-					promises.push(ds.single(alert.entityId).then(async (entity:any) => {
-						alert.entityData = entity;
-						if(entity) {
-							alert.notification = await this.resolveNotification(alert);
-						}
-					}).catch(e =>{console.warn("Failed to fetch relation", e)}));
-				}
-				if(nextTrigger) {
-					// set timer to show future alerts
-					console.log('next trigger:'+ seconds(nextTrigger));
-					if(this.nextTriggerIntervalId)
-						clearTimeout(this.nextTriggerIntervalId);
-					this.nextTriggerIntervalId = setTimeout(()=>{
-						this.load();
-					}, seconds(nextTrigger)*1000)
-				}
-				this.alertCount = alerts.length;
-				this.updateCount();
-				return Promise.all(promises).then(() => {
-					this.showNewAlerts(alerts);
-					void this.notifyAlerts(alerts);
-					return alerts;
-				});
+				// The records are new objects, so check() loads the entities and notifications of the due ones again
+				this.alerts = records;
+				this.dueKey = undefined;
+				this.loadCount++;
+				void this.check();
+				return records;
 			}
 		});
 
@@ -175,18 +157,9 @@ export class Notifier extends Observable {
 			}),
 			list({
 				emptyStateHtml: '',
-				store: this.alertStore,
-				renderer: (alert: AlertEntity) => {
-					if(!alert.entityData && alert.entityId) {
-						console.log(alert.entity+' with id '+alert.entityId+' not longer exists, removing...');
-						// don't remove it from the store while the list renders its rows
-						this.destroyAlert(alert);
-						return [];
-					}
-
-					// resolved in onBeforeLoad, because the row renderer of a list must be synchronous
-					return alert.notification ? [this.card(alert.notification)] : [];
-				}
+				store: this.dueStore,
+				// resolved in check(), because the row renderer of a list must be synchronous
+				renderer: (alert: AlertEntity) => alert.notification ? [this.card(alert.notification)] : []
 			})
 			)
 		);
@@ -240,13 +213,106 @@ export class Notifier extends Observable {
 	 * Dismiss an alert. It's removed from the panel right away, without waiting for the server.
 	 */
 	private closeAlert(alert: AlertEntity) {
-		const record = this.alertStore.find(a => a.id == alert.id);
+		const record = this.dueStore.find(a => a.id == alert.id);
 		if(record) {
-			this.alertStore.remove(record);
+			this.dueStore.remove(record);
 			this.alertCount--;
 			this.updateCount();
 		}
+		this.forget(alert);
 		this.destroyAlert(alert);
+	}
+
+	/**
+	 * Leave an alert out of the checks until the alert store reloads without it
+	 */
+	private forget(alert: AlertEntity) {
+		this.alerts = this.alerts.filter(a => a.id != alert.id);
+	}
+
+	/**
+	 * Show the alerts that are due and remove the ones that expired
+	 *
+	 * Runs after every load and every 30 seconds. An alert becomes due by the time passing, so it doesn't need a load
+	 * from the server. A change on the server reloads the alert store.
+	 */
+	private check(): Promise<void> {
+		this.checking = this.checking
+			.then(() => this.doCheck())
+			.catch(e => console.warn("Failed to check the alerts", e));
+		return this.checking;
+	}
+
+	private async doCheck() {
+		const now = new Date(), loadCount = this.loadCount;
+		const due = this.alerts.filter(alert => alertState(alert, now) === 'due' && jmapds(alert.entity));
+
+		await Promise.all(due.filter(alert => !alert.resolved).map(alert => this.resolve(alert)));
+		if(loadCount !== this.loadCount) {
+			return; // the check after the load shows the new alerts
+		}
+
+		const shown: AlertEntity[] = [];
+		for(const alert of due) {
+			if(!alert.resolved) {
+				continue; // try again on the next check
+			}
+			if(!alert.entityData) {
+				if(alert.entityId) {
+					console.log(alert.entity + ' with id ' + alert.entityId + ' no longer exists, removing...');
+					this.forget(alert);
+					this.destroyAlert(alert);
+				}
+				continue;
+			}
+			if(alert.notification) {
+				shown.push(alert);
+			}
+		}
+
+		const key = shown.map(alert => alert.id).join(',');
+		if(key === this.dueKey) {
+			return;
+		}
+		this.dueKey = key;
+		// Close the desktop notifications of the alerts that expired
+		for(const alert of this.dueStore.getArray()) {
+			if(!shown.some(a => a.id == alert.id)) {
+				this.closeDesktopNotification('alert-' + alert.id);
+			}
+		}
+		this.dueStore.loadData(shown, false);
+		this.alertCount = shown.length;
+		this.updateCount();
+		this.showNewAlerts(shown);
+		void this.notifyAlerts(shown);
+	}
+
+	/**
+	 * Load the entity and the notification of an alert
+	 *
+	 * When the entity no longer exists, entityData is null. After another error the alert stays unresolved, so the next
+	 * check tries again.
+	 */
+	private async resolve(alert: AlertEntity) {
+		try {
+			alert.entityData = await jmapds(alert.entity).single(alert.entityId);
+		} catch (e: any) {
+			if(e?.error !== "Not found") {
+				console.warn("Failed to fetch relation", e);
+				return;
+			}
+			alert.entityData = null;
+		}
+		if(alert.entityData) {
+			try {
+				alert.notification = await this.resolveNotification(alert);
+			} catch (e) {
+				// Not shown, but the other alerts are
+				console.warn("Failed to render alert", e, alert);
+			}
+		}
+		alert.resolved = true;
 	}
 
 	/**
@@ -314,11 +380,6 @@ export class Notifier extends Observable {
 		}
 		notification ??= this.defaultNotificationRenderer(alert, closeFn);
 
-		if(!notification.stale && alert.staleAt) {
-			// The card disappears when the alert expires, also when a module renders it
-			notification = {...notification, stale: new Date(alert.staleAt)};
-		}
-
 		notification.onClose ??= closeFn;
 		notification.onClick ??= () => entities.get(alert.entity).goto(alert.entityId);
 
@@ -351,6 +412,8 @@ export class Notifier extends Observable {
 		if(!this.panel.rendered) {
 			root.items.add(this.panel);
 		}
+
+		this.checkIntervalId ??= setInterval(() => void this.check(), checkInterval);
 
 		return this.alertStore.load();
 	}
@@ -591,9 +654,8 @@ export class Notifier extends Observable {
 			return;
 		}
 
-		const now = new Date();
 		for(const alert of alerts) {
-			if(!alert.entityData || (alert.data && "progress" in alert.data) || (alert.staleAt && now > new Date(alert.staleAt))) {
+			if(!alert.entityData || (alert.data && "progress" in alert.data)) {
 				continue;
 			}
 			const key = 'alert-' + alert.id;
@@ -679,7 +741,7 @@ export class Notifier extends Observable {
 		// }
 		if(msg.stale) {
 			const ms = seconds(msg.stale) * 1000;
-			// Browsers run a timeout of more than 2^31 - 1 ms (24.8 days) at once. A later load leaves out the expired alert.
+			// Browsers run a timeout of more than 2^31 - 1 ms (24.8 days) at once. check() removes the cards of expired alerts.
 			if(ms <= 2147483647) {
 				setTimeout(() => {card.remove()}, ms);
 			}
