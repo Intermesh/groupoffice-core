@@ -678,7 +678,11 @@ export class Notifier extends Observable {
 		// 	setTimeout(() => {card.show()}, seconds(msg.time)*1000);
 		// }
 		if(msg.stale) {
-			setTimeout(() => {card.remove()}, seconds(msg.stale)*1000);
+			const ms = seconds(msg.stale) * 1000;
+			// Browsers run a timeout of more than 2^31 - 1 ms (24.8 days) at once. A later load leaves out the expired alert.
+			if(ms <= 2147483647) {
+				setTimeout(() => {card.remove()}, ms);
+			}
 		}
 		msg.card = card; // possible ref for changes
 
