@@ -87,8 +87,14 @@ export abstract class FormWindow<EntityType extends BaseEntity = DefaultEntity, 
 		this.resizable = true;
 		this.collapsible = true;
 
+		// The dialog of an entity of a module translates with that module, like the dialog of a note. Not for an entity
+		// of core, like an e-mail template that a module edits: the default module is global, so it would stay core for the
+		// rest of the page and texts of the module that aren't in core would no longer be translated. A text that a module
+		// doesn't have falls back to core anyway.
 		const e = entities.get(this.entityName);
-		translate.setDefaultModule(e.package, e.module);
+		if (e.package !== "core") {
+			translate.setDefaultModule(e.package, e.module);
+		}
 
 		this.items.add(
 			this.form = datasourceform<EntityType>(
