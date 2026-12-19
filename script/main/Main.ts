@@ -39,6 +39,7 @@ import {AboutWindow} from "./AboutWindow.js";
 import {LicenseWindow} from "./LicenseWindow.js";
 import {watchOnlineStatus, welcome, whatsNew} from "./StartupDialogs.js";
 import {Tour} from "./Tour.js";
+import {parseMailto} from "../util/Mailto.js";
 
 /**
  * The general documentation. "Documentation" in the account menu opens it when the open module has no page of its own.
@@ -451,13 +452,23 @@ class Main extends Component<MainPanelEventMap> {
 
 		const url = new URL(location.href);
 		const f = url.searchParams.get("f");
-		if(!f) {
+		const mailto = url.searchParams.get("mailto");
+		if(!f && mailto === null) {
 			return;
 		}
 
 		// Remove it so a reload doesn't run it again
 		url.searchParams.delete("f");
+		url.searchParams.delete("mailto");
 		history.replaceState(history.state, "", url.toString());
+
+		if(mailto !== null) {
+			this.openMailtoLink(mailto);
+			return;
+		}
+		if(!f) {
+			return;
+		}
 
 		let fp: {m: string, f: string, p: any};
 		try {
@@ -475,11 +486,15 @@ class Main extends Component<MainPanelEventMap> {
 		}
 
 		if(fp.m == "email" && fp.f == "showComposer") {
-			// The mailto handler: write it with the program the user chose, see go.showComposer(). Only what a mailto
-			// link has, as text: the composer escapes or sanitises it.
+			// The old mailto handler of the old e-mail module, whose body had <br /> for its line breaks. Anyone can send
+			// such a link, so only what a mailto link has, as text.
 			const values = fp.p?.values ?? {}, str = (v: unknown) => typeof v == "string" ? v : "";
 			if(typeof go?.showComposer == "function") {
-				go.showComposer({values: {to: str(values.to), cc: str(values.cc), bcc: str(values.bcc), subject: str(values.subject), body: str(values.body)}});
+				go.showComposer({
+					to: str(values.to), cc: str(values.cc), bcc: str(values.bcc), subject: str(values.subject),
+					body: str(values.body).replace(/<br \/>\r?\n?/g, "\n"),
+					mailtoHandler: true
+				});
 			}
 			return;
 		}
@@ -491,6 +506,38 @@ class Main extends Component<MainPanelEventMap> {
 		}
 
 		fn.call(window, fp.p);
+	}
+
+	/**
+	 * Write the e-mail of a mailto link that the browser hands to GroupOffice, as the registered handler of mailto links
+	 * ("?mailto=%s", see {@see registerMailtoHandler()}), with the program the user chose, see go.showComposer(). It
+	 * never goes to the mail program of the computer, which would hand it back.
+	 *
+	 * @param link The mailto link, like "mailto:a@example.com?subject=Hi"
+	 */
+	public openMailtoLink(link: string) {
+		const fields = parseMailto(link);
+		if(fields && typeof go?.showComposer == "function") {
+			go.showComposer({...fields, mailtoHandler: true});
+		}
+	}
+
+	/**
+	 * Ask the browser to open mailto links with GroupOffice, see {@see openMailtoLink()}
+	 *
+	 * Browsers only allow it on a secure page (https or localhost), and some, like Safari, not at all.
+	 *
+	 * @return false when the browser doesn't support it
+	 */
+	public registerMailtoHandler(): boolean {
+		if(!window.isSecureContext || typeof navigator.registerProtocolHandler != "function") {
+			return false;
+		}
+		const url = new URL(location.href);
+		url.search = "";
+		url.hash = "";
+		navigator.registerProtocolHandler("mailto", url.toString() + "?mailto=%s");
+		return true;
 	}
 
 	/**
