@@ -4,13 +4,13 @@
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
     "chai": "^6.3.0",
-    "esbuild": "latest",
-    "jsdom": "^29.1.1",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
     "jsdom-global": "^3.0.2",
     "mocha": "^12.0.3",
-    "sass": "latest",
-    "tsx": "^4.23.15",
-    "typescript": "5.9.*"
+    "sass": "^2.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
   },
   "scripts": {
     "test": "mocha",
@@ -29,13 +29,12 @@
     "prepare": "npm run build"
   },
   "dependencies": {
-    "@fortaine/fetch-event-source": "latest",
-    "@intermesh/goui": "^2.1.0",
-    "chart.js": "latest",
-    "dompurify": "^3.4.16",
+    "@fortaine/fetch-event-source": "^3.0.6",
+    "chart.js": "^4.6.3",
+    "dompurify": "^3.5.2",
     "easymde": "^2.21.0",
-    "ical.js": "2.1.0",
-    "marked": "^4.3.0"
+    "ical.js": "^2.2.1",
+    "marked": "^18.4.2"
   },
   "author": "Intermesh",
   "license": "LGPL-3.0-or-later",
