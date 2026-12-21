@@ -209,6 +209,8 @@ export class RecipientPicker extends Window<RecipientPickerEventMap> {
 				})
 				)
 		)
+		// cardchange doesn't fire for the first card
+		addAllBtn.hidden = !(this.cards.activeItemComponent as RecipientPickerComponent | undefined)?.getAll;
 	}
 }
 
