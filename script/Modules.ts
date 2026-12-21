@@ -9,6 +9,7 @@ import {AppSettingsPanel, moduleSystemSettings, main, moduleSettings,} from "./m
 import {CustomField} from "./customfields/index.js";
 import {collectExtensions, mergeModuleConfig} from "./ModuleExtensions.js";
 import {importModules, preloadModule} from "./ModuleLoader.js";
+import {mergeModuleConfig} from "./ModuleExtensions.js";
 
 export type EntityFilterType = "string" | "number" | "date" | "select" | "link";
 export interface EntityFilterConfig {

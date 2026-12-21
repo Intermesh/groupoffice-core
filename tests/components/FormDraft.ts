@@ -17,28 +17,28 @@ describe("FormDraft class", () => {
 
 	describe("save() and get()", () => {
 		it("Stores the values per entity and id", () => {
-			new FormDraft("Note", 5).save({name: "Shopping"}, "2026-12-17T10:00:00+00:00");
+			new FormDraft("Note", "5").save({name: "Shopping"}, "2026-12-17T10:00:00+00:00");
 			new FormDraft("Note").save({name: "New"});
 
-			const draft = new FormDraft("Note", 5).get()!;
+			const draft = new FormDraft("Note", "5").get()!;
 			expect(draft.values).to.deep.equal({name: "Shopping"});
 			expect(draft.modifiedAt).to.equal("2026-12-17T10:00:00+00:00");
 			expect(new FormDraft("Note").get()!.values).to.deep.equal({name: "New"});
-			expect(new FormDraft("Note", 6).get()).to.equal(undefined);
-			expect(new FormDraft("Contact", 5).get()).to.equal(undefined);
+			expect(new FormDraft("Note", "6").get()).to.equal(undefined);
+			expect(new FormDraft("Contact", "5").get()).to.equal(undefined);
 		});
 
 		it("Doesn't give the draft of another user", () => {
-			new FormDraft("Note", 5).save({name: "Secret"});
+			new FormDraft("Note", "5").save({name: "Secret"});
 
 			State.prefix = "2";
-			expect(new FormDraft("Note", 5).get()).to.equal(undefined);
+			expect(new FormDraft("Note", "5").get()).to.equal(undefined);
 		});
 
 		it("Removes an expired draft", () => {
 			State.get().setItem("draft-Note-5", {savedAt: Date.now() - FormDraft.maxAge - 1000, values: {name: "Old"}});
 
-			expect(new FormDraft("Note", 5).get()).to.equal(undefined);
+			expect(new FormDraft("Note", "5").get()).to.equal(undefined);
 			expect(State.get().hasItem("draft-Note-5")).to.equal(false);
 		});
 
@@ -48,7 +48,7 @@ describe("FormDraft class", () => {
 				throw new Error("QuotaExceededError");
 			};
 			try {
-				expect(new FormDraft("Note", 5).save({name: "Big"})).to.equal(false);
+				expect(new FormDraft("Note", "5").save({name: "Big"})).to.equal(false);
 			} finally {
 				localStorage.setItem = setItem;
 			}
@@ -58,14 +58,14 @@ describe("FormDraft class", () => {
 	describe("saving", () => {
 		it("Stores nothing when saving is off", () => {
 			FormDraft.saving = false;
-			expect(new FormDraft("Note", 5).save({name: "After logout"})).to.equal(false);
-			expect(new FormDraft("Note", 5).get()).to.equal(undefined);
+			expect(new FormDraft("Note", "5").save({name: "After logout"})).to.equal(false);
+			expect(new FormDraft("Note", "5").get()).to.equal(undefined);
 		});
 	});
 
 	describe("remove()", () => {
 		it("Removes the draft", () => {
-			const draft = new FormDraft("Note", 5);
+			const draft = new FormDraft("Note", "5");
 			draft.save({name: "Shopping"});
 			draft.remove();
 			expect(draft.get()).to.equal(undefined);
@@ -74,12 +74,12 @@ describe("FormDraft class", () => {
 
 	describe("removeAll()", () => {
 		it("Removes all drafts of the current user only", () => {
-			new FormDraft("Note", 5).save({name: "A"});
+			new FormDraft("Note", "5").save({name: "A"});
 			new FormDraft("Note").save({name: "B"});
 			State.get().setItem("grid", {columns: []});
 
 			State.prefix = "2";
-			new FormDraft("Note", 5).save({name: "C"});
+			new FormDraft("Note", "5").save({name: "C"});
 
 			State.prefix = "1";
 			FormDraft.removeAll();
@@ -88,7 +88,7 @@ describe("FormDraft class", () => {
 			expect(State.get().hasItem("grid")).to.equal(true);
 
 			State.prefix = "2";
-			expect(new FormDraft("Note", 5).get()!.values).to.deep.equal({name: "C"});
+			expect(new FormDraft("Note", "5").get()!.values).to.deep.equal({name: "C"});
 		});
 	});
 
