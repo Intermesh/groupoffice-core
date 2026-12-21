@@ -8,6 +8,7 @@ import {LanguageField} from "./components/form/LanguageField.js";
 import {AppSettingsPanel, moduleSystemSettings, main, moduleSettings,} from "./main/index.js";
 import {CustomField} from "./customfields/index.js";
 import {importModules, preloadModule} from "./ModuleLoader.js";
+import {mergeModuleConfig} from "./ModuleExtensions.js";
 
 export type EntityFilterType = "string" | "number" | "date" | "select" | "link";
 export interface EntityFilterConfig {
@@ -711,21 +712,16 @@ class Modules {
 
 		const id = config.package + "/" + config.name;
 
-		if(this.clientModules[id]) {
-			console.warn(id + " already registered", config)
-
-			if(config.mainPanel) {
-				this.addLegacyMainPanel(config);
+		const existing = this.clientModules[id];
+		if(existing) {
+			// like a legacy module with its entities in its ExtJS script and its extensions in its GOUI script
+			const conflicts = mergeModuleConfig(existing, config);
+			if(conflicts.length) {
+				console.warn(id + " already registered with " + conflicts.join(", "), config);
 			}
-
-			// if(config.initModule) {
-			// 	config.initModule();
-			// }
-			return; //already registered
+		} else {
+			this.clientModules[id] = config;
 		}
-
-		this.clientModules[id] = config;
-
 
 		if (config.entities) {
 			config.entities.forEach(function (entityCfg) {
