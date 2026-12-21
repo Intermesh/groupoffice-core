@@ -52,6 +52,13 @@ export class VariableFilterGrid extends Table<Store, VariableFilterGridEventMap>
 				renderer: (columnValue, record, td, table, storeIndex) => {
 					const filter = this.entity.filters[columnValue];
 
+					if (!filter) {
+						// e.g. a removed custom field or a filter of a module that is no longer available.
+						// Show the name so the user can still delete it.
+						console.warn("No such filter: " + columnValue);
+						return columnValue;
+					}
+
 					let filterField;
 
 					switch (filter.type) {
