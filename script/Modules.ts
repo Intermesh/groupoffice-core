@@ -8,6 +8,7 @@ import {LanguageField} from "./components/form/LanguageField.js";
 import {AppSettingsPanel, moduleSystemSettings, main, moduleSettings,} from "./main/index.js";
 import {CustomField} from "./customfields/index.js";
 import {collectExtensions} from "./ModuleExtensions.js";
+import {importModules, preloadModule} from "./ModuleLoader.js";
 
 export type EntityFilterType = "string" | "number" | "date" | "select" | "link";
 export interface EntityFilterConfig {
@@ -391,12 +392,8 @@ class Modules {
 			return m.entry;
 		});
 
-		return Promise.all(gouiModules.map((m:any) => {
-					return import(m.entry).catch((e) => {
-						console.error("Module loading error: ", e);
-					})
-			})
-		);
+		// One by one, each with its own translations, because the scripts translate when they register
+		await importModules(gouiModules, GO.lang, entry => import(entry), preloadModule);
 	}
 
 	private applyCustomStyle(settings:any) {
