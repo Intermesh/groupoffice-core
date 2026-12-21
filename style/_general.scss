@@ -119,12 +119,15 @@
 	align-items: start;
 
 	.image-field-container{
-
+		.goui-avatar {
+			margin: 0 auto;
+			&.icon {
+				color: config.$colorTextSecondary;
+			}
+		}
 	}
 
-	.goui-avatar {
-		margin: 0 auto;
-	}
+
 	.goui-toolbar {
 		margin: 0;
 	}
