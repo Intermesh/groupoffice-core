@@ -25,4 +25,3 @@ export * from "./files/Files.js";
 export * from "./files/FileHandlers.js";
 export * from "./files/BuiltInFileHandlers.js";
 export * from "./util/StreetAddress.js";
-export * from "./util/OpenBlob.js";
