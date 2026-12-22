@@ -2,8 +2,7 @@
  * Files facade
  *
  * Modules use this to pick, open and save files of the files module, instead of the components of the files module
- * itself. The new files module registers its own dialogs with setDialogs(). Without it, these are the dialogs of the
- * old files module. The IDs are those of the files service on the server in both cases.
+ * itself. The new files module registers itself with setProvider(). Without it, this uses the old files module. The IDs are those of the files service on the server in both cases.
  *
  * ExtJS code reaches it through `window.groupofficeCore.files`. To show the folder of an entity, use
  * browseEntityFolder() of FilesDetailPanel.
@@ -104,9 +103,45 @@ export interface SaveAsResult {
 }
 
 /**
- * The dialogs of a files module, see the functions of {@link Files} with the same names
+ * A file or folder in the {@link FilesDetailPanel}
  */
-export interface FilesDialogs {
+export interface FilesPanelRecord {
+	id: number | string,
+	name: string,
+	/** Formatted for the user */
+	mtime: string,
+	/** "folder" for a folder */
+	extension: string,
+	musername: string,
+	mayDelete?: boolean,
+	/** For the file handlers. Only the name is known when it's not given. */
+	item?: FileHandlerItem,
+	target?: FileHandlerTarget
+}
+
+/**
+ * What a files module does for the other modules, see the functions of {@link Files} with the same names
+ */
+export interface FilesProvider {
+	openFile(fileId: number | string): void,
+	openFileByPath(path: string): void,
+	/** Resolves when the user closes the folder */
+	openFolder(folderId: number | string, openFolderId?: number | string): Promise<void>,
+	inlineUrl(fileId: number | string): string,
+	downloadUrl(fileId: number | string): string,
+	/** Show the details of a file or folder. Resolves when the user closes it. */
+	showProperties(id: number | string): Promise<void>,
+	/** The files and folders in a folder, the last modified first */
+	list(folderId: number | string, limit: number): Promise<{records: FilesPanelRecord[], total: number}>,
+	/** Delete a file or folder after asking the user */
+	remove(id: number | string): Promise<void>,
+	/**
+	 * Upload files, and show the progress and errors
+	 *
+	 * @param source The files, or what's dropped
+	 * @param getFolderId Gives the folder, which is made first when it doesn't exist
+	 */
+	upload(source: File[] | DataTransfer, getFolderId: () => Promise<number | string>): Promise<void>,
 	pickFiles(config: PickFilesConfig): Promise<PickedFile[]>,
 	pickBlobs(config: PickFilesConfig): Promise<PickedBlob[]>,
 	pickFolder(config: PickFolderConfig): Promise<PickedFolder | undefined>,
@@ -117,25 +152,27 @@ export interface FilesDialogs {
 
 import {viewFile} from "../components/MediaWindow.js";
 import {LegacyApi} from "../LegacyApi.js";
+import type {FileHandlerItem, FileHandlerTarget} from "./FileHandlers.js";
 
 class Files {
 
 	private saveAsDialogs: Record<string, any> = {};
-	private dialogs?: FilesDialogs;
+	/** The files module that's used instead of the old one */
+	public provider?: FilesProvider;
 
 	/**
-	 * Use the dialogs of another files module than the old one
+	 * Use another files module than the old one
 	 */
-	public setDialogs(dialogs: FilesDialogs | undefined) {
-		this.dialogs = dialogs;
+	public setProvider(provider: FilesProvider | undefined) {
+		this.provider = provider;
 	}
 
 	/**
 	 * Get the path of a folder
 	 */
 	public async getFolder(folderId: number | string): Promise<PickedFolder> {
-		if (this.dialogs) {
-			return this.dialogs.getFolder(folderId);
+		if (this.provider) {
+			return this.provider.getFolder(folderId);
 		}
 		const {data} = await new LegacyApi("files", "folder").post("load", {id: folderId});
 		return {id: parseInt(folderId + ""), path: data.path};
@@ -149,8 +186,8 @@ class Files {
 	 * @param entityId
 	 */
 	public async entityFolder(entity: string, entityId: number | string): Promise<PickedFolder> {
-		if (this.dialogs) {
-			return this.dialogs.entityFolder(entity, entityId);
+		if (this.provider) {
+			return this.provider.entityFolder(entity, entityId);
 		}
 		const result = await new LegacyApi("files", "folder").post("checkModelFolder", {
 			mustExist: true,
@@ -164,16 +201,20 @@ class Files {
 	 * Whether the files module is available to the user
 	 */
 	public isAvailable(): boolean {
-		return go.Modules.isAvailable("legacy", "files");
+		return !!this.provider || go.Modules.isAvailable("legacy", "files");
 	}
 
 	/**
 	 * Open a file with the default program or editor, or let the user choose one
 	 *
 	 * @param fileId
-	 * @param chooseHandler Let the user choose the program
+	 * @param chooseHandler Let the user choose the program. Only for the old files module.
 	 */
 	public openFile(fileId: number | string, chooseHandler = false) {
+		if (this.provider) {
+			this.provider.openFile(fileId);
+			return;
+		}
 		const config: Record<string, any> = {id: fileId};
 		if (chooseHandler) {
 			config.all = "1";
@@ -185,6 +226,10 @@ class Files {
 	 * Open a file by its path in the files module, like the value of a file custom field
 	 */
 	public openFileByPath(path: string) {
+		if (this.provider) {
+			this.provider.openFileByPath(path);
+			return;
+		}
 		GO.files.launchFile({path});
 	}
 
@@ -195,6 +240,10 @@ class Files {
 	 * @param openFolderId The folder that is opened, a subfolder of folderId
 	 */
 	public openFolder(folderId: number | string, openFolderId?: number | string) {
+		if (this.provider) {
+			void this.provider.openFolder(folderId, openFolderId);
+			return;
+		}
 		GO.files.openFolder(folderId, openFolderId);
 	}
 
@@ -205,6 +254,9 @@ class Files {
 	 * @param entity The entity that the folder belongs to, so new files are linked to it
 	 */
 	public browseFolder(folderId: number, entity?: {name: string, id: string | number}): Promise<void> {
+		if (this.provider) {
+			return this.provider.openFolder(folderId);
+		}
 		const fb = GO.files.openFolder(folderId);
 		if (entity) {
 			fb.model_name = entity.name;
@@ -224,6 +276,10 @@ class Files {
 	 * Download a file
 	 */
 	public download(fileId: number | string) {
+		if (this.provider) {
+			window.open(this.provider.downloadUrl(fileId));
+			return;
+		}
 		GO.files.downloadFile(fileId);
 	}
 
@@ -241,6 +297,9 @@ class Files {
 	 * The URL that sends a file inline, to show it in the page
 	 */
 	public inlineUrl(fileId: number | string): string {
+		if (this.provider) {
+			return this.provider.inlineUrl(fileId);
+		}
 		return GO.url("files/file/download", {id: fileId, inline: true});
 	}
 
@@ -248,6 +307,10 @@ class Files {
 	 * Show the properties of a file
 	 */
 	public showFileProperties(fileId: number | string) {
+		if (this.provider) {
+			void this.provider.showProperties(fileId);
+			return;
+		}
 		GO.files.showFilePropertiesDialog(fileId);
 	}
 
@@ -255,6 +318,10 @@ class Files {
 	 * Show the properties of a folder
 	 */
 	public showFolderProperties(folderId: number | string) {
+		if (this.provider) {
+			void this.provider.showProperties(folderId);
+			return;
+		}
 		GO.files.showFolderPropertiesDialog(folderId);
 	}
 
@@ -281,8 +348,8 @@ class Files {
 	 * @return The picked files. Empty when the user closed the dialog.
 	 */
 	public async pickFiles(config: PickFilesConfig = {}): Promise<PickedFile[]> {
-		if (this.dialogs) {
-			return this.dialogs.pickFiles(config);
+		if (this.provider) {
+			return this.provider.pickFiles(config);
 		}
 		let picked: PickedFile[] = [];
 		await this.openSelectFileBrowser(config, false, (record: any) => {
@@ -307,8 +374,8 @@ class Files {
 	 * @return The blobs of the picked files. Empty when the user closed the dialog.
 	 */
 	public async pickBlobs(config: PickFilesConfig = {}): Promise<PickedBlob[]> {
-		if (this.dialogs) {
-			return this.dialogs.pickBlobs(config);
+		if (this.provider) {
+			return this.provider.pickBlobs(config);
 		}
 		let picked: PickedBlob[] = [];
 		await this.openSelectFileBrowser(config, true, (blobs: PickedBlob[]) => {
@@ -323,8 +390,8 @@ class Files {
 	 * @return The folder or undefined when the user closed the dialog
 	 */
 	public pickFolder(config: PickFolderConfig = {}): Promise<PickedFolder | undefined> {
-		if (this.dialogs) {
-			return this.dialogs.pickFolder(config);
+		if (this.provider) {
+			return this.provider.pickFolder(config);
 		}
 		return new Promise(resolve => {
 			let picked: PickedFolder | undefined;
@@ -367,8 +434,8 @@ class Files {
 	 * @param save Called when the user clicks "Ok"
 	 */
 	public saveAs(config: SaveAsConfig, save: (result: SaveAsResult) => void) {
-		if (this.dialogs) {
-			this.dialogs.saveAs(config, save);
+		if (this.provider) {
+			this.provider.saveAs(config, save);
 			return;
 		}
 		const stateId = config.stateId ?? "files-save-as";

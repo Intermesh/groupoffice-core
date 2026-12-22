@@ -25,16 +25,8 @@ import {LegacyApi} from "../LegacyApi.js";
 import {client, jmapds} from "../jmap/index.js";
 import {AclLevel} from "../auth/index.js";
 import {modules} from "../Modules.js";
-import {files} from "../files/Files.js";
+import {files, FilesPanelRecord, FilesProvider} from "../files/Files.js";
 import {fileHandlers} from "../files/BuiltInFileHandlers.js";
-
-interface FileRecord {
-	id: number,
-	name: string,
-	mtime: string,
-	extension: string,
-	musername: string
-}
 
 type OverwriteChoice = "yes" | "yestoall" | "no" | "notoall" | "cancel";
 
@@ -51,13 +43,7 @@ const fileApi = new LegacyApi("files", "file");
  * @return The folder ID
  */
 export async function checkEntityFolder(entityName: string, entityId: string | number): Promise<number> {
-	const result = await folderApi.post("checkModelFolder", {
-		mustExist: true,
-		model: entityName,
-		id: entityId
-	});
-
-	const folderId = parseInt(result.files_folder_id);
+	const folderId = (await files.entityFolder(entityName, entityId)).id!;
 
 	// Update the entity in the store so it has the new folder without a reload from the server
 	// @ts-ignore protected data of the store
@@ -70,11 +56,11 @@ export async function checkEntityFolder(entityName: string, entityId: string | n
 }
 
 /**
- * Opens the legacy file browser in the files folder of an entity. The folder is created when it doesn't exist.
+ * Opens the files folder of an entity. The folder is created when it doesn't exist.
  *
  * @param entityName The entity name, e.g. "Contact"
  * @param entityId The entity ID
- * @return Resolves with the folder ID when the file browser closes
+ * @return Resolves with the folder ID when the user closes the folder
  */
 export async function browseEntityFolder(entityName: string, entityId: string | number): Promise<number> {
 	const folderId = await checkEntityFolder(entityName, entityId);
@@ -97,7 +83,7 @@ export class FilesDetailPanel extends Component {
 
 	private readonly badgeCmp: Component;
 	private readonly body: Component;
-	private readonly table: Table<Store<FileRecord>>;
+	private readonly table: Table<Store<FilesPanelRecord>>;
 	private readonly emptyCmp: Component;
 	private readonly browseBtn: Button;
 	private readonly uploadBtn: Button;
@@ -174,7 +160,7 @@ export class FilesDetailPanel extends Component {
 	private createTable() {
 		return table({
 			headers: false,
-			store: store<FileRecord>(),
+			store: store<FilesPanelRecord>(),
 			columns: [
 				column({
 					id: "extension",
@@ -185,8 +171,9 @@ export class FilesDetailPanel extends Component {
 				column({
 					id: "name",
 					htmlEncode: false,
-					renderer: (name: string, record: FileRecord) => {
-						return `<h3>${name.htmlEncode()}</h3><h4>${record.musername.htmlEncode()} ${t("at")} ${record.mtime.htmlEncode()}</h4>`;
+					renderer: (name: string, record: FilesPanelRecord) => {
+						const modified = [record.musername, record.mtime].filter(v => v).join(" " + t("at") + " ");
+						return `<h3>${name.htmlEncode()}</h3><h4>${modified.htmlEncode()}</h4>`;
 					}
 				}),
 				menucolumn({
@@ -196,7 +183,7 @@ export class FilesDetailPanel extends Component {
 									const record = this.table.store.get(parseInt(target.dataSet.rowIndex))!;
 									target.findChild("download")!.hidden = record.extension == "folder";
 									target.findChild("openwith")!.hidden = record.extension == "folder";
-									target.findChild("delete")!.disabled = !this.mayWrite();
+									target.findChild("delete")!.disabled = !(record.mayDelete ?? this.mayWrite());
 								}
 							}
 						},
@@ -214,12 +201,12 @@ export class FilesDetailPanel extends Component {
 							menu: fileHandlers.openWithMenu(
 								() => {
 									const record = this.openWithRecord();
-									return record && {name: record.name};
+									return record && (record.item ?? {name: record.name});
 								},
 								() => {
 									// the server checks the permission again
 									const record = this.openWithRecord();
-									return record && {fileId: record.id, name: record.name, mayWrite: this.mayWrite()};
+									return record && (record.target ?? {fileId: record.id, name: record.name, mayWrite: this.mayWrite()});
 								}
 							)
 						}),
@@ -262,12 +249,12 @@ export class FilesDetailPanel extends Component {
 	 * The record of the row that the "Open with" menu is shown for. Undefined while the table is created: the menu is
 	 * filled once before there's a row.
 	 */
-	private openWithRecord(): FileRecord | undefined {
+	private openWithRecord(): FilesPanelRecord | undefined {
 		const rowIndex = this.openWithBtn?.parent?.dataSet.rowIndex;
 		return rowIndex === undefined ? undefined : this.table?.store.get(parseInt(rowIndex));
 	}
 
-	private recordOfMenu(b: Button): FileRecord {
+	private recordOfMenu(b: Button): FilesPanelRecord {
 		return this.table.store.get(parseInt(b.parent!.dataSet.rowIndex))!;
 	}
 
@@ -292,7 +279,12 @@ export class FilesDetailPanel extends Component {
 				return;
 			}
 			e.preventDefault();
-			void this.upload(Array.from(e.dataTransfer.files));
+			if (files.provider) {
+				// this can have folders
+				void this.uploadTo(files.provider, e.dataTransfer);
+			} else {
+				void this.upload(Array.from(e.dataTransfer.files));
+			}
 		});
 	}
 
@@ -315,9 +307,11 @@ export class FilesDetailPanel extends Component {
 
 	/**
 	 * Reload the files
+	 *
+	 * @param folderId The folder of the entity, when it was made after the entity was loaded
 	 */
-	public reload() {
-		return this.load(this.folderId);
+	public reload(folderId = this.folderId) {
+		return this.load(folderId);
 	}
 
 	private async load(folderId?: number) {
@@ -333,13 +327,28 @@ export class FilesDetailPanel extends Component {
 		this.browseBtn.disabled = false;
 		this.mask();
 		try {
-			const response = await folderApi.post("list", {
-				folder_id: this.folderId,
-				limit: this.limit,
-				noHandler: true
-			});
-			this.setFiles(response.results, response.total);
+			if (files.provider) {
+				const {records, total} = await files.provider.list(this.folderId, this.limit);
+				// another entity can be loaded by now
+				if (this.folderId === folderId) {
+					this.setFiles(records, total);
+				}
+			} else {
+				const response = await folderApi.post("list", {
+					folder_id: this.folderId,
+					limit: this.limit,
+					noHandler: true
+				});
+				this.setFiles(response.results, response.total);
+			}
 		} catch (e: any) {
+			if (this.folderId !== folderId) {
+				return;
+			}
+			if (files.provider) {
+				// the folder is gone, so the next upload makes a new one
+				this.folderId = undefined;
+			}
 			this.setFiles([], 0, e.message);
 			this.browseBtn.text = t("Create folder", "legacy", "files");
 		} finally {
@@ -347,7 +356,7 @@ export class FilesDetailPanel extends Component {
 		}
 	}
 
-	private setFiles(records: FileRecord[], total: number, error?: string) {
+	private setFiles(records: FilesPanelRecord[], total: number, error?: string) {
 		this.table.store.loadData(records, false);
 
 		this.total = total;
@@ -378,8 +387,15 @@ export class FilesDetailPanel extends Component {
 		}
 	}
 
-	private open(record: FileRecord) {
-		if (record.extension == "folder") {
+	private open(record: FilesPanelRecord) {
+		if (files.provider) {
+			if (record.extension == "folder") {
+				// the folder can have changed when the user closes it
+				void files.provider.openFolder(this.folderId!, record.id).then(() => this.reload());
+			} else if (record.item) {
+				void fileHandlers.openWith(record.item, record.target);
+			}
+		} else if (record.extension == "folder") {
 			files.openFolder(this.folderId!, record.id);
 		} else if (modules.isAvailable("legacy", "files")) {
 			files.openFile(record.id);
@@ -388,19 +404,26 @@ export class FilesDetailPanel extends Component {
 		}
 	}
 
-	private download(record: FileRecord) {
+	private download(record: FilesPanelRecord) {
 		files.download(record.id);
 	}
 
-	private showProperties(record: FileRecord) {
-		if (record.extension == "folder") {
+	private showProperties(record: FilesPanelRecord) {
+		if (files.provider) {
+			void files.provider.showProperties(record.id).then(() => this.reload());
+		} else if (record.extension == "folder") {
 			files.showFolderProperties(record.id);
 		} else {
 			files.showFileProperties(record.id);
 		}
 	}
 
-	private async delete(record: FileRecord) {
+	private async delete(record: FilesPanelRecord) {
+		if (files.provider) {
+			await files.provider.remove(record.id);
+			void this.reload();
+			return;
+		}
 		if (!await Window.confirm(t("Are you sure you want to delete the selected item?"))) {
 			return;
 		}
@@ -420,15 +443,18 @@ export class FilesDetailPanel extends Component {
 	/**
 	 * Upload files to the folder of the entity. The folder is created when it doesn't exist.
 	 *
-	 * @param files
+	 * @param localFiles
 	 */
-	public async upload(files: File[]) {
-		if (!files.length || !this.entity) {
+	public async upload(localFiles: File[]) {
+		if (!localFiles.length || !this.entity) {
 			return;
+		}
+		if (files.provider) {
+			return this.uploadTo(files.provider, localFiles);
 		}
 
 		try {
-			const blobs = await client.uploadMultiple(files);
+			const blobs = await client.uploadMultiple(localFiles);
 
 			if (!this.folderId) {
 				this.folderId = await checkEntityFolder(this.entityName, this.entity.id);
@@ -465,6 +491,20 @@ export class FilesDetailPanel extends Component {
 		}
 
 		void this.reload();
+	}
+
+	private async uploadTo(provider: FilesProvider, source: File[] | DataTransfer) {
+		const entityId = this.entity!.id;
+		let folderId = this.folderId;
+		try {
+			await provider.upload(source, async () => folderId ??= await checkEntityFolder(this.entityName, entityId));
+		} catch (e) {
+			void Window.error(e);
+		}
+		// another entity can be loaded by now
+		if (this.entity?.id === entityId) {
+			void this.load(folderId);
+		}
 	}
 
 	private askOverwrite(fileName: string): Promise<OverwriteChoice> {
