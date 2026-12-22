@@ -49,7 +49,8 @@ export class SelectSearchWindow extends Window<SelectSearchWindowEventMap> {
 	private select() {
 		const selected = this.selectSearchPanel.resultTable.rowSelection!.getSelected()
 
-		this.close();
+		// before closing, so a listener of "close" knows what was selected
 		this.fire("select", {records: selected.map(ids =>  ids.record)});
+		this.close();
 	}
 }
