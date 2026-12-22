@@ -6,7 +6,11 @@ import {extjswrapper} from "../ExtJSWrapper";
 
 export class LinkDetailWindow extends Window {
 	private detail?: DetailPanel;
-	constructor(private entityName:string) {
+	/**
+	 * @param entityName
+	 * @param filter The "filter" of the search entry of the item, for an entity with more than one link configuration
+	 */
+	constructor(private entityName:string, filter?: string) {
 		super();
 
 		this.closable = true;
@@ -16,11 +20,11 @@ export class LinkDetailWindow extends Window {
 
 		this.stateId = "go-link-detail-" + entityName;
 
-		const entity = entities.get(entityName);
+		const link = entities.getLinkConfig(entityName, filter) ?? entities.get(entityName).links[0];
 
-		this.title = entity.links[0].title;
+		this.title = link.title;
 
-		this.detail = entity.links[0].linkDetail();
+		this.detail = link.linkDetail();
 		this.detail.flex = 1;
 
 		if("getItemId" in this.detail) {

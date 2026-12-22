@@ -240,7 +240,7 @@ export class LinkBrowser extends Window {
 			throw "Invalid index";
 		}
 
-		const win = new LinkDetailWindow(rec.toEntity);
+		const win = new LinkDetailWindow(rec.toEntity, rec.to?.filter);
 		win.show();
 		void win.load(rec.toId);
 		return win;

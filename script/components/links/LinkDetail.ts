@@ -134,7 +134,7 @@ export class LinkDetail extends Component {
 			throw "Invalid index";
 		}
 
-		const win = new LinkDetailWindow(rec.toEntity);
+		const win = new LinkDetailWindow(rec.toEntity, (rec as Link & {to?: Search}).to?.filter);
 		win.show();
 		void win.load(rec.toId);
 		return win;
