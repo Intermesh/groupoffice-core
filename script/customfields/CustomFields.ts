@@ -4,9 +4,15 @@ import {AclItemEntity, AclOwnerEntity} from "../auth/index.js";
 import {CustomFieldType} from "./type/index.js";
 import {EntityFilter} from "../Modules.js";
 import {EntityRelation} from "../Entities.js";
+import {FieldSetDialog} from "./FieldSetDialog.js";
 
 
 export interface FieldSet extends AclOwnerEntity {
+	/**
+	 * Limits the entities that the field set is shown for, like {isOrganization: true, addressBookId: [1, 2]} for
+	 * contacts. The module of the entity applies it.
+	 */
+	filter?: Record<string, any>
 	name: string
 	description?:string
 	entity: string
@@ -106,6 +112,28 @@ class CustomFields {
 
 	getFieldSetFields(fieldSet: FieldSet) {
 		return this.fields[fieldSet.id] ?? [];
+	}
+
+	private fieldSetDialogs: Record<string, new () => FieldSetDialog> = {};
+
+	/**
+	 * Register the dialog that edits the field sets of an entity, to add options to it. For example, a field set of
+	 * contacts can be limited to organizations.
+	 *
+	 * @param entity The entity name, like "Contact"
+	 * @param dialog A class that extends {@link FieldSetDialog}
+	 */
+	public registerFieldSetDialog(entity: string, dialog: new () => FieldSetDialog) {
+		this.fieldSetDialogs[entity] = dialog;
+	}
+
+	/**
+	 * Create the dialog that edits a field set of an entity
+	 *
+	 * @param entity The entity name, like "Contact"
+	 */
+	public createFieldSetDialog(entity: string): FieldSetDialog {
+		return new (this.fieldSetDialogs[entity] ?? FieldSetDialog)();
 	}
 
 	private types: Record<string, CustomFieldType> = {}
