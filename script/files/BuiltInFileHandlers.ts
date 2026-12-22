@@ -9,7 +9,7 @@ import {files} from "./Files.js";
 /**
  * The URL that sends the item inline: of its blob, or of the file of the old files module, which has no blob
  */
-function inlineUrl(item: FileHandlerItem, target?: FileHandlerTarget): string | undefined {
+export function inlineUrl(item: FileHandlerItem, target?: FileHandlerTarget): string | undefined {
 	if (item.blobId) {
 		return client.downloadUrl(item.blobId) + "&inline=1";
 	}
