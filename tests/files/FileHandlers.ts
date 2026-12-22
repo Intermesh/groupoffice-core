@@ -157,6 +157,68 @@ describe("FileHandlers", () => {
 		});
 	});
 
+	describe("Default program", () => {
+		let saved: Record<string, string>;
+
+		const click = (m: Menu, itemId: string) => {
+			const b = m.findChild(itemId) as Button;
+			b.handler!(b, new MouseEvent("click"));
+		};
+		const defaultMenu = (item: FileHandlerItem) => (handlers.openWithMenu(item).findChild("default") as Button | undefined)?.menu;
+
+		beforeEach(() => {
+			saved = {};
+			handlers.register(handler("office", ["docx"]));
+			handlers.defaults = {
+				get: extension => saved[extension],
+				set: async (extension, handlerId) => {
+					if (handlerId) {
+						saved[extension] = handlerId;
+					} else {
+						delete saved[extension];
+					}
+				}
+			};
+		});
+
+		it("Isn't offered when defaults can't be saved", () => {
+			handlers.defaults = {get: () => undefined};
+			expect(defaultMenu(docx)).to.be.undefined;
+
+			handlers.defaults = undefined;
+			expect(defaultMenu(docx)).to.be.undefined;
+		});
+
+		it("Isn't offered for a file without extension", () => {
+			expect(defaultMenu({name: "README", blobId: "x"})).to.be.undefined;
+		});
+
+		it("Lists the handlers that support the item, with \"Automatic\" checked without a default", () => {
+			const m = defaultMenu(docx)!;
+			expect(m.items.getArray().filter(i => i.itemId).map(i => i.itemId)).to.deep.equal(["office", "browser", "download", "automatic"]);
+			expect((m.findChild("automatic") as Button).icon).to.equal("check");
+			expect((m.findChild("office") as Button).icon).to.be.undefined;
+		});
+
+		it("Saves the default for the extension, which then opens the file", async () => {
+			click(defaultMenu(docx)!, "download");
+			expect(saved).to.deep.equal({docx: "download"});
+
+			expect((defaultMenu(docx)!.findChild("download") as Button).icon).to.equal("check");
+			expect((defaultMenu(docx)!.findChild("automatic") as Button).icon).to.be.undefined;
+
+			await handlers.openWith(docx);
+			expect(opened[0].id).to.equal("download");
+		});
+
+		it("Removes the default with \"Automatic\"", () => {
+			saved.docx = "download";
+			click(defaultMenu(docx)!, "automatic");
+			expect(saved).to.deep.equal({});
+			expect(handlers.defaultFor(docx).id).to.equal("office");
+		});
+	});
+
 	describe("saveAs", () => {
 		const target = {fileId: 5, name: "Report (1).DOCX", mayWrite: true};
 		const click = (m: Menu, itemId: string) => {

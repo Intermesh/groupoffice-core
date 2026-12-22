@@ -72,15 +72,22 @@ export interface FileHandler {
 }
 
 /**
- * Keeps the handler that a user chose as default for a file extension. A module registers it with
- * {@link FileHandlers.defaults}.
+ * Keeps the handler that a user chose as default for a file extension, see {@link FileHandlers.defaults}.
  */
 export interface FileHandlerDefaults {
 	/**
 	 * @param extension In lower case, without the dot
 	 * @return The ID of the handler, or undefined when the user has no default
 	 */
-	get: (extension: string) => string | undefined
+	get: (extension: string) => string | undefined,
+
+	/**
+	 * Save the default of the user. Without it the "Open with" menu has no "Default program".
+	 *
+	 * @param extension In lower case, without the dot
+	 * @param handlerId The ID of the handler, or undefined to remove the default
+	 */
+	set?: (extension: string, handlerId: string | undefined) => Promise<void>
 }
 
 /**
@@ -129,7 +136,8 @@ export class FileHandlers {
 	}
 
 	/**
-	 * The user's default handler per file extension. Without it the handlers decide with isDefault().
+	 * The user's default handler per file extension. Without a default for an extension the handlers decide with
+	 * isDefault().
 	 */
 	public defaults?: FileHandlerDefaults;
 
@@ -151,10 +159,17 @@ export class FileHandlers {
 	}
 
 	/**
+	 * All handlers: those of the modules in the order they registered, then the built-in ones
+	 */
+	public all(): FileHandler[] {
+		return [...this.handlers, ...this.builtIn];
+	}
+
+	/**
 	 * The handlers that can open the item: those of the modules in the order they registered, then the built-in ones.
 	 */
 	public supporting(item: FileHandlerItem): FileHandler[] {
-		return [...this.handlers, ...this.builtIn].filter(h => h.supports(item));
+		return this.all().filter(h => h.supports(item));
 	}
 
 	/**
@@ -227,6 +242,16 @@ export class FileHandlers {
 				}
 			})));
 
+			const defaultMenu = this.defaultMenu(i);
+			if (defaultMenu) {
+				m.items.add(hr(), btn({
+					itemId: "default",
+					text: t("Default program"),
+					icon: "settings",
+					menu: defaultMenu
+				}));
+			}
+
 			if (!tg && this.saveAs) {
 				m.items.add(hr(), btn({
 					itemId: "saveas",
@@ -242,6 +267,46 @@ export class FileHandlers {
 		fill();
 
 		return m;
+	}
+
+	/**
+	 * The menu that sets the handler that opens files with the extension of the item from now on. The current one is
+	 * checked; "Automatic" removes the choice of the user.
+	 *
+	 * @return Undefined when defaults can't be saved, or the item has no extension
+	 */
+	private defaultMenu(item: FileHandlerItem): Menu | undefined {
+		const extension = fileExtension(item.name),
+			defaults = this.defaults;
+		if (!defaults?.set || !extension) {
+			return undefined;
+		}
+
+		const supporting = this.supporting(item),
+			// a default that can't open the item isn't used, see defaultFor()
+			current = supporting.find(h => h.id === defaults.get(extension))?.id;
+
+		const set = (handlerId: string | undefined) => {
+			defaults.set!(extension, handlerId).catch(e => {
+				void Window.error(e);
+			});
+		};
+
+		return menu({},
+			...supporting.map(handler => btn({
+				itemId: handler.id,
+				text: handler.name,
+				icon: handler.id === current ? "check" : undefined,
+				handler: () => set(handler.id)
+			})),
+			hr(),
+			btn({
+				itemId: "automatic",
+				text: t("Automatic"),
+				icon: current === undefined ? "check" : undefined,
+				handler: () => set(undefined)
+			})
+		);
 	}
 
 	/**

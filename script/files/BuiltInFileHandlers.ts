@@ -1,5 +1,6 @@
 import {t} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
+import {userDS} from "../auth/index.js";
 import {viewFile} from "../components/MediaWindow.js";
 import {FileHandlers} from "./FileHandlers.js";
 import {files} from "./Files.js";
@@ -40,3 +41,29 @@ export const fileHandlers = new FileHandlers([{
 		}
 	}
 }]);
+
+/**
+ * The defaults of the user are the "fileHandlers" property of the user: a handler per file extension. They're managed
+ * in the "Open with" menu and in the settings of the user.
+ */
+fileHandlers.defaults = {
+	get: extension => client.user.fileHandlers?.[extension]?.handlerId,
+
+	set: async (extension, handlerId) => {
+		const defaults: Record<string, { handlerId: string }> = {};
+		for (const ext in client.user.fileHandlers ?? {}) {
+			defaults[ext] = {handlerId: client.user.fileHandlers![ext].handlerId};
+		}
+
+		if (handlerId) {
+			defaults[extension] = {handlerId};
+		} else {
+			delete defaults[extension];
+		}
+
+		await userDS.update(client.user.id, {fileHandlers: defaults});
+
+		// at once: the client loads the changed user a moment later
+		client.user.fileHandlers = defaults;
+	}
+};
