@@ -52,7 +52,7 @@ export class CustomFieldAttachments extends CustomFieldType {
 		});
 
 		const wrap = comp({hidden: true},
-			h4(config.label),
+			h4({cls: "customfield-attachments-label", text: config.label}),
 			list
 		);
 
@@ -85,7 +85,7 @@ export class CustomFieldAttachments extends CustomFieldType {
 		});
 
 		return comp({},
-			h4(config.label),
+			h4({cls: "customfield-attachments-label", text: config.label}),
 			list,
 			btn({
 				icon: "attach_file",
