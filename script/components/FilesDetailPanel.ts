@@ -101,7 +101,7 @@ export class FilesDetailPanel extends Component {
 	private readonly emptyCmp: Component;
 	private readonly browseBtn: Button;
 	private readonly uploadBtn: Button;
-	private openWithBtn!: Button;
+	private openWithBtn?: Button;
 
 	/**
 	 * Number of files shown
@@ -213,13 +213,13 @@ export class FilesDetailPanel extends Component {
 							icon: "open_in_new",
 							menu: fileHandlers.openWithMenu(
 								() => {
-									const record = this.recordOfMenu(this.openWithBtn);
-									return {name: record.name};
+									const record = this.openWithRecord();
+									return record && {name: record.name};
 								},
 								() => {
 									// the server checks the permission again
-									const record = this.recordOfMenu(this.openWithBtn);
-									return {fileId: record.id, name: record.name, mayWrite: this.mayWrite()};
+									const record = this.openWithRecord();
+									return record && {fileId: record.id, name: record.name, mayWrite: this.mayWrite()};
 								}
 							)
 						}),
@@ -256,6 +256,15 @@ export class FilesDetailPanel extends Component {
 				}
 			}
 		});
+	}
+
+	/**
+	 * The record of the row that the "Open with" menu is shown for. Undefined while the table is created: the menu is
+	 * filled once before there's a row.
+	 */
+	private openWithRecord(): FileRecord | undefined {
+		const rowIndex = this.openWithBtn?.parent?.dataSet.rowIndex;
+		return rowIndex === undefined ? undefined : this.table?.store.get(parseInt(rowIndex));
 	}
 
 	private recordOfMenu(b: Button): FileRecord {
