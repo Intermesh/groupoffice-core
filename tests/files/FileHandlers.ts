@@ -1,0 +1,137 @@
+import {expect} from "chai";
+import {describe} from "mocha";
+import {Button} from "@intermesh/goui";
+import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget} from "../../script/files/FileHandlers.js";
+
+const docx: FileHandlerItem = {name: "Report.DOCX", blobId: "abc"};
+const pdf: FileHandlerItem = {name: "report.pdf", blobId: "def", mediaType: "application/pdf"};
+
+describe("FileHandlers", () => {
+
+	let handlers: FileHandlers;
+	let opened: { id: string, item: FileHandlerItem, target?: FileHandlerTarget }[];
+
+	const handler = (id: string, extensions: string[], config: Partial<FileHandler> = {}): FileHandler => ({
+		id,
+		name: id,
+		icon: "edit_document",
+		supports: item => extensions.includes(fileExtension(item.name)),
+		open: (item, target) => {
+			opened.push({id, item, target});
+		},
+		...config
+	});
+
+	beforeEach(() => {
+		handlers = new FileHandlers([
+			handler("browser", [], {supports: () => true}),
+			handler("download", [], {supports: () => true})
+		]);
+		opened = [];
+	});
+
+	describe("fileExtension()", () => {
+		it("Returns the extension in lower case", () => {
+			expect(fileExtension("Report.final.DOCX")).to.equal("docx");
+		});
+
+		it("Is empty for a name without extension", () => {
+			expect(fileExtension("README")).to.equal("");
+		});
+	});
+
+	describe("supporting()", () => {
+		it("Always has the built-in handlers", () => {
+			expect(handlers.supporting({name: "unknown", blobId: "x"}).map(h => h.id)).to.deep.equal(["browser", "download"]);
+		});
+
+		it("Lists only the handlers that support the item, modules first", () => {
+			handlers.register(handler("office", ["docx"]));
+			handlers.register(handler("pdfeditor", ["pdf"]));
+
+			expect(handlers.supporting(docx).map(h => h.id)).to.deep.equal(["office", "browser", "download"]);
+			expect(handlers.supporting(pdf).map(h => h.id)).to.deep.equal(["pdfeditor", "browser", "download"]);
+		});
+
+		it("Replaces a handler that registers again", () => {
+			handlers.register(handler("office", ["docx"]));
+			handlers.register(handler("office", ["pdf"]));
+
+			expect(handlers.supporting(docx).map(h => h.id)).to.deep.equal(["browser", "download"]);
+			expect(handlers.supporting(pdf).map(h => h.id)).to.deep.equal(["office", "browser", "download"]);
+		});
+	});
+
+	describe("defaultFor()", () => {
+		it("Falls back to the browser", () => {
+			expect(handlers.defaultFor(pdf).id).to.equal("browser");
+		});
+
+		it("Takes the first handler that supports the item", () => {
+			handlers.register(handler("office", ["docx"]));
+			handlers.register(handler("other", ["docx"]));
+			expect(handlers.defaultFor(docx).id).to.equal("office");
+		});
+
+		it("Prefers a handler that says it's the default", () => {
+			handlers.register(handler("viewer", ["docx", "pdf"]));
+			handlers.register(handler("office", ["docx", "pdf"], {isDefault: item => fileExtension(item.name) == "docx"}));
+
+			expect(handlers.defaultFor(docx).id).to.equal("office");
+			expect(handlers.defaultFor(pdf).id).to.equal("viewer");
+		});
+
+		it("Picks the user's default for the extension", () => {
+			handlers.register(handler("office", ["docx"], {isDefault: () => true}));
+			handlers.defaults = {get: extension => extension == "docx" ? "download" : undefined};
+
+			expect(handlers.defaultFor(docx).id).to.equal("download");
+		});
+
+		it("Ignores a user default that doesn't support the item or isn't registered", () => {
+			handlers.register(handler("office", ["docx"]));
+			handlers.register(handler("pdfeditor", ["pdf"]));
+
+			handlers.defaults = {get: () => "pdfeditor"};
+			expect(handlers.defaultFor(docx).id).to.equal("office");
+
+			handlers.defaults = {get: () => "gone"};
+			expect(handlers.defaultFor(docx).id).to.equal("office");
+		});
+	});
+
+	describe("openWith()", () => {
+		it("Opens the default handler read-only without a target", async () => {
+			handlers.register(handler("office", ["docx"]));
+			await handlers.openWith(docx);
+			expect(opened).to.deep.equal([{id: "office", item: docx, target: undefined}]);
+		});
+
+		it("Passes the target to the handler", async () => {
+			const target = {fileId: 5, name: "Report.DOCX", mayWrite: true};
+			handlers.register(handler("office", ["docx"]));
+			await handlers.openWith(docx, target);
+			expect(opened[0].target).to.equal(target);
+		});
+	});
+
+	describe("openWithMenu()", () => {
+		it("Has a button for every handler that supports the item", () => {
+			handlers.register(handler("office", ["docx"]));
+			handlers.register(handler("pdfeditor", ["pdf"]));
+
+			const m = handlers.openWithMenu(docx);
+			expect(m.items.getArray().map(i => i.itemId)).to.deep.equal(["office", "browser", "download"]);
+		});
+
+		it("Opens the item and the target with the handler of the button", () => {
+			const target = {fileId: 5, name: "Report.DOCX", mayWrite: true};
+			handlers.register(handler("office", ["docx"]));
+
+			const m = handlers.openWithMenu(docx, target);
+			(m.findChild("office") as Button).handler!(m.findChild("office") as Button, new MouseEvent("click"));
+
+			expect(opened).to.deep.equal([{id: "office", item: docx, target}]);
+		});
+	});
+});
