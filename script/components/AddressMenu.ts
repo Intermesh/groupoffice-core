@@ -1,4 +1,4 @@
-import {a, btn, Component, Config, createComponent, hr, Menu, t} from "@intermesh/goui";
+import {a, btn, Component, Config, createComponent, EntityID, hr, Menu, t} from "@intermesh/goui";
 import {MailtoFields, parseMailto} from "../util/Mailto.js";
 
 /**
@@ -191,15 +191,30 @@ export function sharedAddressMenu(): AddressMenu {
 	return shared ??= new AddressMenu();
 }
 
-/** The module's own items of the links of {@link addressLink} */
-const linkItems = new WeakMap<Element, AddressMenu["extraItems"]>();
+/**
+ * What a mailto link tells the {@link AddressMenu}, in the dataSet of its component
+ */
+export interface AddressLinkData {
+	/** The name of the address, for Compose and Create contact */
+	name?: string,
+	/** The item that the message is linked to, like the contact the address belongs to */
+	entity?: string,
+	entityId?: EntityID,
+	/** The module's own items */
+	extraItems?: AddressMenu["extraItems"]
+}
 
 /**
  * Open the {@link AddressMenu} for every mailto link on the page, so modules render plain mailto links
  *
- * A link may have:
- * - data-name: the name of the address, for Compose and Create contact
- * - data-entity and data-entity-id: the item that the message is linked to, like the contact the address belongs to
+ * The component of a link may have {@link AddressLinkData} in its dataSet:
+ *
+ * ```
+ * a({href: "mailto:" + email, text: email, dataSet: {name: contact.name, entity: "Contact", entityId: contact.id}})
+ * ```
+ *
+ * A link that isn't a component, like one of the ExtJS code, may have the attributes data-name, data-entity and
+ * data-entity-id.
  *
  * A click that a handler took already (preventDefault()), or with a modifier key, is left alone. It listens in the
  * capture phase, before the old e-mail module's listener of mailto links, which then sees the click is handled. Links
@@ -228,12 +243,11 @@ export function listenToMailtoLinks(doc: Document = document): () => void {
 			return;
 		}
 		e.preventDefault();
-		const composer = link.dataset.entity && link.dataset.entityId
-			? {entity: link.dataset.entity, entityId: link.dataset.entityId}
-			: undefined;
+		const data: AddressLinkData = Component.registry.get(link)?.dataSet ?? link.dataset;
+		const composer = data.entity && data.entityId ? {entity: data.entity, entityId: data.entityId} : undefined;
 		const menu = sharedAddressMenu();
-		menu.extraItems = linkItems.get(link);
-		menu.showForAddress(e, {email, name: link.dataset.name || null}, fields, composer);
+		menu.extraItems = data.extraItems;
+		menu.showForAddress(e, {email, name: data.name || null}, fields, composer);
 	};
 	doc.addEventListener("click", onClick, {capture: true});
 	return () => doc.removeEventListener("click", onClick, {capture: true});
@@ -248,20 +262,14 @@ export function listenToMailtoLinks(doc: Document = document): () => void {
  */
 export function addressLink(address: MenuAddress, config?: {extraItems?: AddressMenu["extraItems"]} & Config<Component>) {
 	const {extraItems, ...rest} = config ?? {};
-	const link = a({
+	return a({
 		cls: "go-address-link",
+		href: "mailto:" + encodeURIComponent(address.email).replace(/%40/g, "@"),
 		text: address.name || address.email,
 		title: address.email,
+		dataSet: {name: address.name ?? undefined, extraItems} satisfies AddressLinkData,
 		...rest
 	});
-	link.el.setAttribute("href", "mailto:" + encodeURIComponent(address.email).replace(/%40/g, "@"));
-	if (address.name) {
-		link.el.dataset.name = address.name;
-	}
-	if (extraItems) {
-		linkItems.set(link.el, extraItems);
-	}
-	return link;
 }
 
 /**

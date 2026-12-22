@@ -1,6 +1,6 @@
 import {expect} from "chai";
 import {describe} from "mocha";
-import {btn, Button} from "@intermesh/goui";
+import {a, btn, Button} from "@intermesh/goui";
 import {addressLink, AddressMenu, addressMenuServices, listenToMailtoLinks, sharedAddressMenu} from "../../script/components/AddressMenu.js";
 
 describe("AddressMenu", () => {
@@ -132,7 +132,16 @@ describe("AddressMenu", () => {
 			return ev;
 		};
 
-		it("Opens the menu for every mailto link, with its name and the item to link the message to", () => {
+		it("Opens the menu for a mailto link of a component, with the name and item of its dataSet", () => {
+			const l = a({href: "mailto:piet@example.com", text: "Piet", dataSet: {name: "Piet", entity: "Contact", entityId: "5"}});
+			l.render(document.body);
+			clickLink(l.el);
+			click(item(sharedAddressMenu(), "Compose"));
+			expect(calls).to.deep.equal([["compose", {entity: "Contact", entityId: "5", to: "piet@example.com", cc: "", bcc: "", subject: "", body: "", name: "Piet"}]]);
+			l.remove();
+		});
+
+		it("Opens the menu for a mailto link that isn't a component, with its data attributes", () => {
 			const el = link('<a href="mailto:piet@example.com?subject=Hi" data-name="Piet" data-entity="Contact" data-entity-id="5">Piet</a>');
 			expect(clickLink(el).defaultPrevented).to.equal(true);
 			const menu = sharedAddressMenu();
