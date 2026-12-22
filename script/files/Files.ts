@@ -2,8 +2,8 @@
  * Files facade
  *
  * Modules use this to pick, open and save files of the files module, instead of the components of the files module
- * itself. It opens the dialogs of the old files module for now. The new files module will open its own dialogs
- * behind the same functions, so the modules that use this don't change.
+ * itself. The new files module registers its own dialogs with setDialogs(). Without it, these are the dialogs of the
+ * old files module. The IDs are those of the files service on the server in both cases.
  *
  * ExtJS code reaches it through `window.groupofficeCore.files`. To show the folder of an entity, use
  * browseEntityFolder() of FilesDetailPanel.
@@ -71,7 +71,12 @@ export interface PickFolderConfig {
 	/**
 	 * The folder that is selected when the dialog opens
 	 */
-	folderId?: number
+	folderId?: number,
+	/**
+	 * Only let the user pick a folder that they may add files to. The dialogs of the old module don't check it, so the
+	 * server must do that anyway.
+	 */
+	writable?: boolean
 }
 
 export interface SaveAsConfig {
@@ -93,16 +98,67 @@ export interface SaveAsResult {
 	folderId: number,
 	name: string,
 	/**
-	 * The dialog, to mask it while saving. The dialog closes after it's done.
+	 * The dialog, to mask it while saving with dialog.el.mask() and dialog.el.unmask(). dialog.hide() closes it.
 	 */
 	dialog: any
 }
 
+/**
+ * The dialogs of a files module, see the functions of {@link Files} with the same names
+ */
+export interface FilesDialogs {
+	pickFiles(config: PickFilesConfig): Promise<PickedFile[]>,
+	pickBlobs(config: PickFilesConfig): Promise<PickedBlob[]>,
+	pickFolder(config: PickFolderConfig): Promise<PickedFolder | undefined>,
+	saveAs(config: SaveAsConfig, save: (result: SaveAsResult) => void): void,
+	getFolder(folderId: number | string): Promise<PickedFolder>,
+	entityFolder(entity: string, entityId: number | string): Promise<PickedFolder>
+}
+
 import {viewFile} from "../components/MediaWindow.js";
+import {LegacyApi} from "../LegacyApi.js";
 
 class Files {
 
 	private saveAsDialogs: Record<string, any> = {};
+	private dialogs?: FilesDialogs;
+
+	/**
+	 * Use the dialogs of another files module than the old one
+	 */
+	public setDialogs(dialogs: FilesDialogs | undefined) {
+		this.dialogs = dialogs;
+	}
+
+	/**
+	 * Get the path of a folder
+	 */
+	public async getFolder(folderId: number | string): Promise<PickedFolder> {
+		if (this.dialogs) {
+			return this.dialogs.getFolder(folderId);
+		}
+		const {data} = await new LegacyApi("files", "folder").post("load", {id: folderId});
+		return {id: parseInt(folderId + ""), path: data.path};
+	}
+
+	/**
+	 * Get the folder of an item, to pick a file from it or to save one in it. It's made when it doesn't exist, which
+	 * requires write permission on the item.
+	 *
+	 * @param entity The name of the entity, like "Contact"
+	 * @param entityId
+	 */
+	public async entityFolder(entity: string, entityId: number | string): Promise<PickedFolder> {
+		if (this.dialogs) {
+			return this.dialogs.entityFolder(entity, entityId);
+		}
+		const result = await new LegacyApi("files", "folder").post("checkModelFolder", {
+			mustExist: true,
+			model: entity,
+			id: entityId
+		});
+		return {id: parseInt(result.files_folder_id), path: result.path};
+	}
 
 	/**
 	 * Whether the files module is available to the user
@@ -225,6 +281,9 @@ class Files {
 	 * @return The picked files. Empty when the user closed the dialog.
 	 */
 	public async pickFiles(config: PickFilesConfig = {}): Promise<PickedFile[]> {
+		if (this.dialogs) {
+			return this.dialogs.pickFiles(config);
+		}
 		let picked: PickedFile[] = [];
 		await this.openSelectFileBrowser(config, false, (record: any) => {
 			const selected = GO.selectFileBrowser.getSelectedGridRecords();
@@ -248,6 +307,9 @@ class Files {
 	 * @return The blobs of the picked files. Empty when the user closed the dialog.
 	 */
 	public async pickBlobs(config: PickFilesConfig = {}): Promise<PickedBlob[]> {
+		if (this.dialogs) {
+			return this.dialogs.pickBlobs(config);
+		}
 		let picked: PickedBlob[] = [];
 		await this.openSelectFileBrowser(config, true, (blobs: PickedBlob[]) => {
 			picked = blobs;
@@ -261,6 +323,9 @@ class Files {
 	 * @return The folder or undefined when the user closed the dialog
 	 */
 	public pickFolder(config: PickFolderConfig = {}): Promise<PickedFolder | undefined> {
+		if (this.dialogs) {
+			return this.dialogs.pickFolder(config);
+		}
 		return new Promise(resolve => {
 			let picked: PickedFolder | undefined;
 			const dlg = new GO.files.SelectFolderDialog({
@@ -302,6 +367,10 @@ class Files {
 	 * @param save Called when the user clicks "Ok"
 	 */
 	public saveAs(config: SaveAsConfig, save: (result: SaveAsResult) => void) {
+		if (this.dialogs) {
+			this.dialogs.saveAs(config, save);
+			return;
+		}
 		const stateId = config.stateId ?? "files-save-as";
 		if (!this.saveAsDialogs[stateId]) {
 			this.saveAsDialogs[stateId] = new GO.files.SaveAsDialog({
