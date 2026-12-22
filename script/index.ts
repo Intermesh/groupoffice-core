@@ -20,4 +20,4 @@ export * from "./Entities.js";
 export * from "./main/index.js";
 export * from "./model/Link.js";
 export * from "./LegacyApi.js";
-export * from "./files/Files.js";
+export * from "./files/Files.js";export * from "./util/StreetAddress.js";
