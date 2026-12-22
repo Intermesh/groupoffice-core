@@ -1,4 +1,4 @@
-import {btn, MaterialIcon, Menu, menu, t, Window} from "@intermesh/goui";
+import {btn, hr, MaterialIcon, Menu, menu, t, Window} from "@intermesh/goui";
 
 /**
  * What a file handler opens: a blob, like an e-mail attachment, the value of an attachment field or the content of a
@@ -79,6 +79,14 @@ export interface FileHandlerDefaults {
 }
 
 /**
+ * Saves an item as a file, for "Save as" in the "Open with" menu. The files module registers it with
+ * {@link FileHandlers.saveAs}: it lets the user pick a folder and adds the blob there.
+ *
+ * @return The new file, or undefined when the user cancelled
+ */
+export type FileHandlerSaveAs = (item: FileHandlerItem) => Promise<FileHandlerTarget | undefined>;
+
+/**
  * Lower case extension of a file name without the dot. Empty when the name has none.
  */
 export function fileExtension(name: string): string {
@@ -119,6 +127,11 @@ export class FileHandlers {
 	 * The user's default handler per file extension. Without it the handlers decide with isDefault().
 	 */
 	public defaults?: FileHandlerDefaults;
+
+	/**
+	 * Saves an item as a file. Without it there's no "Save as".
+	 */
+	public saveAs?: FileHandlerSaveAs;
 
 	/**
 	 * Register a handler. A handler with the same ID is replaced.
@@ -166,6 +179,9 @@ export class FileHandlers {
 	/**
 	 * The "Open with" menu for a button or a row menu, with the handlers that can open the item
 	 *
+	 * An item without a target also gets "Save as" when a module saves files, see {@link saveAs}. Make the menu when
+	 * it's needed, not once, because modules register after the page loads.
+	 *
 	 * ```
 	 * btn({text: t("Open with"), menu: fileHandlers.openWithMenu(item)})
 	 * ```
@@ -174,7 +190,7 @@ export class FileHandlers {
 	 * @param target The file that changes are saved to. The item opens read-only when not given.
 	 */
 	public openWithMenu(item: FileHandlerItem, target?: FileHandlerTarget): Menu {
-		return menu({},
+		const m = menu({},
 			...this.supporting(item).map(handler => btn({
 				itemId: handler.id,
 				text: handler.name,
@@ -184,6 +200,44 @@ export class FileHandlers {
 				}
 			}))
 		);
+
+		if (!target && this.saveAs) {
+			m.items.add(hr(), btn({
+				itemId: "saveas",
+				text: t("Save as"),
+				icon: "save_as",
+				handler: () => {
+					void this.saveAsAndOpen(item);
+				}
+			}));
+		}
+
+		return m;
+	}
+
+	/**
+	 * Save the item as a file with the {@link saveAs} of a module, and open the file, which can be edited then
+	 *
+	 * @return The new file, or undefined when the user cancelled or no module saves files
+	 */
+	public async saveAsAndOpen(item: FileHandlerItem): Promise<FileHandlerTarget | undefined> {
+		if (!this.saveAs) {
+			return undefined;
+		}
+
+		let target;
+		try {
+			target = await this.saveAs(item);
+		} catch (e) {
+			void Window.error(e);
+			return undefined;
+		}
+
+		if (target) {
+			await this.openWith({...item, name: target.name}, target);
+		}
+
+		return target;
 	}
 
 	private async open(handler: FileHandler, item: FileHandlerItem, target?: FileHandlerTarget) {

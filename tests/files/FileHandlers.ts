@@ -1,6 +1,6 @@
 import {expect} from "chai";
 import {describe} from "mocha";
-import {Button} from "@intermesh/goui";
+import {Button, Menu} from "@intermesh/goui";
 import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget} from "../../script/files/FileHandlers.js";
 
 const docx: FileHandlerItem = {name: "Report.DOCX", blobId: "abc"};
@@ -132,6 +132,50 @@ describe("FileHandlers", () => {
 			(m.findChild("office") as Button).handler!(m.findChild("office") as Button, new MouseEvent("click"));
 
 			expect(opened).to.deep.equal([{id: "office", item: docx, target}]);
+		});
+	});
+
+	describe("saveAs", () => {
+		const target = {fileId: 5, name: "Report (1).DOCX", mayWrite: true};
+		const click = (m: Menu, itemId: string) => {
+			const b = m.findChild(itemId) as Button;
+			b.handler!(b, new MouseEvent("click"));
+		};
+
+		it("Hides \"Save as\" without a provider", () => {
+			expect(handlers.openWithMenu(docx).findChild("saveas")).to.be.undefined;
+		});
+
+		it("Shows \"Save as\" for an item without a target", () => {
+			handlers.saveAs = async () => target;
+			expect(handlers.openWithMenu(docx).findChild("saveas")).to.not.be.undefined;
+			expect(handlers.openWithMenu(docx, target).findChild("saveas")).to.be.undefined;
+		});
+
+		it("Opens the saved file with the default handler", async () => {
+			handlers.register(handler("office", ["docx"]));
+			let saved: FileHandlerItem | undefined;
+			handlers.saveAs = async item => {
+				saved = item;
+				return target;
+			};
+
+			click(handlers.openWithMenu(docx), "saveas");
+			await new Promise(resolve => setTimeout(resolve));
+
+			expect(saved).to.equal(docx);
+			expect(opened).to.deep.equal([{id: "office", item: {...docx, name: target.name}, target}]);
+		});
+
+		it("Opens nothing when the user cancels", async () => {
+			handlers.saveAs = async () => undefined;
+			expect(await handlers.saveAsAndOpen(docx)).to.be.undefined;
+			expect(opened).to.be.empty;
+		});
+
+		it("Does nothing without a provider", async () => {
+			expect(await handlers.saveAsAndOpen(docx)).to.be.undefined;
+			expect(opened).to.be.empty;
 		});
 	});
 });
