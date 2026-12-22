@@ -1,7 +1,7 @@
 import {expect} from "chai";
 import {describe} from "mocha";
 import {Button, Menu} from "@intermesh/goui";
-import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage} from "../../script/files/FileHandlers.js";
+import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage, viewableImages} from "../../script/files/FileHandlers.js";
 
 const docx: FileHandlerItem = {name: "Report.DOCX", blobId: "abc"};
 const pdf: FileHandlerItem = {name: "report.pdf", blobId: "def", mediaType: "application/pdf"};
@@ -172,6 +172,27 @@ describe("FileHandlers", () => {
 		it("Refuses SVG, which the server only sends as a download", () => {
 			expect(isViewableImage({name: "logo.svg"})).to.be.false;
 			expect(isViewableImage({name: "logo", mediaType: "image/svg+xml"})).to.be.false;
+		});
+	});
+
+	describe("viewableImages", () => {
+		const a = {name: "a.png", blobId: "1"}, text = {name: "notes.txt", blobId: "2"}, b = {name: "b.jpg", blobId: "3"},
+			svg = {name: "logo.svg", blobId: "4"}, noBlob = {name: "c.png"};
+
+		it("Gives only the item without siblings", () => {
+			expect(viewableImages(a)).to.deep.equal({images: [a], index: 0});
+		});
+
+		it("Gives the viewable images among the siblings, in their order, with the index of the item", () => {
+			const item = {...b, siblings: [a, text, b, svg, noBlob]};
+			const {images, index} = viewableImages(item);
+			expect(images.map(i => i.name)).to.deep.equal(["a.png", "b.jpg"]);
+			expect(index).to.equal(1);
+		});
+
+		it("Gives only the item when it isn't among its siblings", () => {
+			const item = {...b, siblings: [a, text]};
+			expect(viewableImages(item)).to.deep.equal({images: [item], index: 0});
 		});
 	});
 

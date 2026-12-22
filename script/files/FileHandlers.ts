@@ -22,7 +22,12 @@ export interface FileHandlerItem {
 	/**
 	 * Size in bytes
 	 */
-	size?: number
+	size?: number,
+	/**
+	 * The files that the item is shown with, in their order, like the attachments of a message. The item may be among
+	 * them. A handler that shows more than one file, like the image viewer, lets the user browse through them.
+	 */
+	siblings?: FileHandlerItem[]
 }
 
 /**
@@ -117,6 +122,20 @@ export function isViewableImage(item: FileHandlerItem): boolean {
 		return type !== "image/svg+xml";
 	}
 	return IMAGE_EXTENSIONS.includes(fileExtension(item.name));
+}
+
+/**
+ * The images to browse through when an image is opened: the item and its viewable siblings that have a blob, in the
+ * order of the siblings. Only the item itself when it isn't among them.
+ *
+ * @return The images, and the index of the item in them
+ */
+export function viewableImages(item: FileHandlerItem): { images: FileHandlerItem[], index: number } {
+	const same = (other: FileHandlerItem) => other === item || (!!item.blobId && other.blobId === item.blobId && other.name === item.name);
+	const images = (item.siblings ?? []).filter(s => same(s) || (s.blobId && isViewableImage(s)));
+	const index = images.findIndex(same);
+
+	return index === -1 ? {images: [item], index: 0} : {images, index};
 }
 
 /**
