@@ -10,6 +10,7 @@ import {
 } from "@intermesh/goui";
 import {client} from "../../jmap";
 import {MimeType} from "../../util/MimeType";
+import {fileHandlers} from "../../files/BuiltInFileHandlers.js";
 
 export class AttachmentsField extends Component {
 	private attachments: ArrayField;
@@ -34,6 +35,11 @@ export class AttachmentsField extends Component {
 								text: `${v.name.htmlEncode()}`,
 								icon: iconCls,
 								menu: menu({},
+									btn({
+										icon: "open_in_new",
+										text: t("Open with"),
+										menu: fileHandlers.openWithMenu({name: v.name, blobId: v.blobId})
+									}),
 									btn({
 										icon: "download",
 										text: t("Download"),

@@ -98,6 +98,8 @@ export interface SaveAsResult {
 	dialog: any
 }
 
+import {viewFile} from "../components/MediaWindow.js";
+
 class Files {
 
 	private saveAsDialogs: Record<string, any> = {};
@@ -167,6 +169,16 @@ class Files {
 	 */
 	public download(fileId: number | string) {
 		GO.files.downloadFile(fileId);
+	}
+
+	/**
+	 * Show a file in the browser. Audio and video play in a window of the page.
+	 *
+	 * @param fileId
+	 * @param name File name, to detect audio and video
+	 */
+	public view(fileId: number | string, name?: string) {
+		viewFile(GO.url("files/file/download", {id: fileId, inline: true}), name);
 	}
 
 	/**

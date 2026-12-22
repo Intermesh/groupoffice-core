@@ -8,7 +8,6 @@ import {
 	h4,
 	MapField,
 	mapfield,
-	Notifier,
 	t,
 	textfield
 } from "@intermesh/goui";
@@ -16,6 +15,7 @@ import {CustomFieldDialog} from "../CustomFieldDialog.js";
 import {CustomFieldAttachmentsDialog} from "./CustomFieldAttachmentsDialog.js";
 import {CustomField, customFields} from "../CustomFields.js";
 import {client} from "../../jmap/index.js";
+import {fileHandlers} from "../../files/BuiltInFileHandlers.js";
 
 export class CustomFieldAttachments extends CustomFieldType {
 	constructor() {
@@ -53,10 +53,13 @@ export class CustomFieldAttachments extends CustomFieldType {
 							flex:'1',
 							style:{textAlign:'left'},
 							handler() {
-								client.downloadBlobId(v.blobId, v.title).catch((error) => {
-									Notifier.error(error);
-								})
+								void fileHandlers.openWith({name: v.name, blobId: v.blobId});
 							}
+						}),
+						btn({
+							icon: "more_vert",
+							title: t("Open with"),
+							menu: fileHandlers.openWithMenu({name: v.name, blobId: v.blobId})
 						})
 					);
 				}
@@ -80,10 +83,13 @@ export class CustomFieldAttachments extends CustomFieldType {
 						flex:'1',
 						style:{textAlign:'left'},
 						handler() {
-							client.downloadBlobId(v.blobId, v.title).catch((error) => {
-								Notifier.error(error);
-							})
+							void fileHandlers.openWith({name: v.name, blobId: v.blobId});
 						}
+					}),
+					btn({
+						icon: "more_vert",
+						title: t("Open with"),
+						menu: fileHandlers.openWithMenu({name: v.name, blobId: v.blobId})
 					}),
 
 					btn({icon: "delete", width:50, handler(btn) {btn.parent!.remove();}})

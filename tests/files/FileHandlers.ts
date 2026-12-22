@@ -135,6 +135,28 @@ describe("FileHandlers", () => {
 		});
 	});
 
+	describe("openWithMenu() for a table row", () => {
+		it("Takes the item and target when it shows, with the handlers that registered meanwhile", () => {
+			let item: FileHandlerItem | undefined;
+			const target = {fileId: 5, name: "report.pdf", mayWrite: false};
+			const m = handlers.openWithMenu(() => item, () => item && target);
+			expect(m.items.count()).to.equal(0);
+
+			handlers.register(handler("pdfeditor", ["pdf"]));
+			item = {name: "report.pdf"};
+			m.fire("beforeshow", {});
+			expect(m.items.getArray().map(i => i.itemId)).to.deep.equal(["pdfeditor", "browser", "download"]);
+
+			const b = m.findChild("pdfeditor") as Button;
+			b.handler!(b, new MouseEvent("click"));
+			expect(opened).to.deep.equal([{id: "pdfeditor", item, target}]);
+
+			item = docx;
+			m.fire("beforeshow", {});
+			expect(m.items.getArray().map(i => i.itemId)).to.deep.equal(["browser", "download"]);
+		});
+	});
+
 	describe("saveAs", () => {
 		const target = {fileId: 5, name: "Report (1).DOCX", mayWrite: true};
 		const click = (m: Menu, itemId: string) => {

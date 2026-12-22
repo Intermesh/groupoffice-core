@@ -3,13 +3,18 @@ import {btn, hr, MaterialIcon, Menu, menu, t, Window} from "@intermesh/goui";
 /**
  * What a file handler opens: a blob, like an e-mail attachment, the value of an attachment field or the content of a
  * file of the files module. It never holds a file ID, so handlers don't depend on the files module.
+ *
+ * A file of the old files module has no blob. It's opened with a target, by its file ID.
  */
 export interface FileHandlerItem {
 	/**
 	 * File name with extension, like "report.docx"
 	 */
 	name: string,
-	blobId: string,
+	/**
+	 * Not set for a file of the old files module, which always comes with a target
+	 */
+	blobId?: string,
 	/**
 	 * Content type, like "application/pdf"
 	 */
@@ -179,38 +184,62 @@ export class FileHandlers {
 	/**
 	 * The "Open with" menu for a button or a row menu, with the handlers that can open the item
 	 *
-	 * An item without a target also gets "Save as" when a module saves files, see {@link saveAs}. Make the menu when
-	 * it's needed, not once, because modules register after the page loads.
+	 * An item without a target also gets "Save as" when a module saves files, see {@link saveAs}.
 	 *
 	 * ```
 	 * btn({text: t("Open with"), menu: fileHandlers.openWithMenu(item)})
 	 * ```
 	 *
-	 * @param item
-	 * @param target The file that changes are saved to. The item opens read-only when not given.
+	 * The menu is filled again every time it shows, because modules register their handlers after the page loads. So
+	 * the item and target can be functions too, for the menu of a table row:
+	 *
+	 * ```
+	 * btn({text: t("Open with"), menu: fileHandlers.openWithMenu(() => this.selectedItem())})
+	 * ```
+	 *
+	 * @param item The item, or a function that returns the item when the menu shows. The menu is empty without an item.
+	 * @param target The file that changes are saved to, or a function that returns it. The item opens read-only when not given.
 	 */
-	public openWithMenu(item: FileHandlerItem, target?: FileHandlerTarget): Menu {
-		const m = menu({},
-			...this.supporting(item).map(handler => btn({
+	public openWithMenu(item: FileHandlerItem | (() => FileHandlerItem | undefined), target?: FileHandlerTarget | (() => FileHandlerTarget | undefined)): Menu {
+		const m = menu({
+			listeners: {
+				beforeshow: () => {
+					fill();
+				}
+			}
+		});
+
+		const fill = () => {
+			m.items.clear();
+
+			const i = typeof item == "function" ? item() : item,
+				tg = typeof target == "function" ? target() : target;
+			if (!i) {
+				return;
+			}
+
+			m.items.add(...this.supporting(i).map(handler => btn({
 				itemId: handler.id,
 				text: handler.name,
 				icon: handler.icon,
 				handler: () => {
-					void this.open(handler, item, target);
+					void this.open(handler, i, tg);
 				}
-			}))
-		);
+			})));
 
-		if (!target && this.saveAs) {
-			m.items.add(hr(), btn({
-				itemId: "saveas",
-				text: t("Save as"),
-				icon: "save_as",
-				handler: () => {
-					void this.saveAsAndOpen(item);
-				}
-			}));
-		}
+			if (!tg && this.saveAs) {
+				m.items.add(hr(), btn({
+					itemId: "saveas",
+					text: t("Save as"),
+					icon: "save_as",
+					handler: () => {
+						void this.saveAsAndOpen(i);
+					}
+				}));
+			}
+		};
+
+		fill();
 
 		return m;
 	}
