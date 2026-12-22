@@ -1,7 +1,7 @@
 import {expect} from "chai";
 import {describe} from "mocha";
 import {Button, Menu} from "@intermesh/goui";
-import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget} from "../../script/files/FileHandlers.js";
+import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage} from "../../script/files/FileHandlers.js";
 
 const docx: FileHandlerItem = {name: "Report.DOCX", blobId: "abc"};
 const pdf: FileHandlerItem = {name: "report.pdf", blobId: "def", mediaType: "application/pdf"};
@@ -154,6 +154,24 @@ describe("FileHandlers", () => {
 			item = docx;
 			m.fire("beforeshow", {});
 			expect(m.items.getArray().map(i => i.itemId)).to.deep.equal(["browser", "download"]);
+		});
+	});
+
+	describe("isViewableImage", () => {
+		it("Goes by the type of the item", () => {
+			expect(isViewableImage({name: "scan", mediaType: "image/png"})).to.be.true;
+		});
+
+		it("Goes by the extension without an image type, as blobs often have a general type", () => {
+			expect(isViewableImage({name: "scan.png", mediaType: "application/octet-stream"})).to.be.true;
+			expect(isViewableImage({name: "Photo.JPG"})).to.be.true;
+			expect(isViewableImage({name: "letter.docx"})).to.be.false;
+			expect(isViewableImage({name: "png"})).to.be.false;
+		});
+
+		it("Refuses SVG, which the server only sends as a download", () => {
+			expect(isViewableImage({name: "logo.svg"})).to.be.false;
+			expect(isViewableImage({name: "logo", mediaType: "image/svg+xml"})).to.be.false;
 		});
 	});
 

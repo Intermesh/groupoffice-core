@@ -20,5 +20,6 @@ export * from './EntityTypeTable.js';
 export * from './links';
 export * from './ExtJSWrapper.js';
 export * from './MediaWindow.js';
+export * from './ImageWindow.js';
 export * from './table/TableTitle.js';
 export * from './GroupChips.js';export * from './EmptyState.js';

@@ -178,7 +178,14 @@ class Files {
 	 * @param name File name, to detect audio and video
 	 */
 	public view(fileId: number | string, name?: string) {
-		viewFile(GO.url("files/file/download", {id: fileId, inline: true}), name);
+		viewFile(this.inlineUrl(fileId), name);
+	}
+
+	/**
+	 * The URL that sends a file inline, to show it in the page
+	 */
+	public inlineUrl(fileId: number | string): string {
+		return GO.url("files/file/download", {id: fileId, inline: true});
 	}
 
 	/**

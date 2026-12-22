@@ -106,6 +106,19 @@ export function fileExtension(name: string): string {
 	return dot === -1 ? "" : name.substring(dot + 1).toLowerCase();
 }
 
+const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp"];
+
+/**
+ * Whether an item is an image that the browser shows. SVG isn't: the server only sends it as a download.
+ */
+export function isViewableImage(item: FileHandlerItem): boolean {
+	const type = (item.mediaType ?? "").toLowerCase();
+	if (type.startsWith("image/")) {
+		return type !== "image/svg+xml";
+	}
+	return IMAGE_EXTENSIONS.includes(fileExtension(item.name));
+}
+
 /**
  * File handlers: one set of "Open with" programs that every module can use, for a blob or for a file of the files
  * module.
