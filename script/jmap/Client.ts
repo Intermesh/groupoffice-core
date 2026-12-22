@@ -582,6 +582,19 @@ export class Client extends Observable<ClientEventMap> {
 		return this.uri + "download.php?blob=" + encodeURIComponent(blobId);
 	}
 
+	/**
+	 * The URL of a small version of an image, cropped to the given size
+	 *
+	 * The server answers with an error when the blob isn't an image or when it's too large.
+	 *
+	 * @param blobId
+	 * @param width In pixels of the image, so twice the size on the page for a sharp image on most screens
+	 * @param height
+	 */
+	public thumbUrl(blobId: string, width: number, height: number) {
+		return `${this.uri}thumb.php?blob=${encodeURIComponent(blobId)}&w=${width}&h=${height}&zc=1`;
+	}
+
 	public pageUrl(path: string) {
 		return `${this.uri}page.php/${path}`;
 	}
