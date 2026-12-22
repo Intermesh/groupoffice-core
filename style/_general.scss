@@ -307,22 +307,24 @@ h4.goui {
 	}
 }
 
-// See FilePreviewPanel
+// See FilePreviewPanel. Also for the previews of modules.
 .goui.file-preview {
-	> img, > canvas, > video {
+	> * {
+		box-shadow:
+			0 util.dp(3) util.dp(1) util.dp(-2) config.$umbra,
+			0 util.dp(2) util.dp(2) 0 config.$penumbra,
+			0 util.dp(1) util.dp(5) 0 config.$ambient;
 		display: block;
-		max-width: 100%;
-		max-height: util.dp(320);
-		margin: 0 auto;
-	}
-
-	> canvas {
-		border: 1px solid config.$colorBorder;
-	}
-
-	> audio {
-		display: block;
+		box-sizing: border-box;
 		width: 100%;
+		height: auto;
+		border-radius: util.dp(4);
+	}
+
+	// the height of the controls, and their shape in most browsers
+	> audio {
+		height: util.dp(54);
+		border-radius: util.dp(27);
 	}
 }
 
