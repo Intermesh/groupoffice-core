@@ -4,7 +4,8 @@ import {AclItemEntity, AclOwnerEntity} from "../auth/index.js";
 import {CustomFieldType} from "./type/index.js";
 import {EntityFilter} from "../Modules.js";
 import {EntityRelation} from "../Entities.js";
-import {FieldSetDialog} from "./FieldSetDialog.js";
+// Only the type: FieldSetDialog imports this file, and a FormWindow can't be loaded before the components
+import type {FieldSetDialog} from "./FieldSetDialog.js";
 
 
 export interface FieldSet extends AclOwnerEntity {
@@ -133,8 +134,13 @@ class CustomFields {
 	 * @param entity The entity name, like "Contact"
 	 */
 	public createFieldSetDialog(entity: string): FieldSetDialog {
-		return new (this.fieldSetDialogs[entity] ?? FieldSetDialog)();
+		return new (this.fieldSetDialogs[entity] ?? this.defaultFieldSetDialog!)();
 	}
+
+	/**
+	 * The dialog for entities without their own. FieldSetDialog sets it when it loads.
+	 */
+	public defaultFieldSetDialog?: new () => FieldSetDialog;
 
 	private types: Record<string, CustomFieldType> = {}
 
