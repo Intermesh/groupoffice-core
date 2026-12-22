@@ -1,7 +1,7 @@
 import {t} from "@intermesh/goui";
 import {client} from "../jmap/index.js";
 import {userDS} from "../auth/index.js";
-import {mediaKind, viewFile, viewMedia} from "../components/MediaWindow.js";
+import {mediaKind, viewMedia} from "../components/MediaWindow.js";
 import {viewImages} from "../components/ImageWindow.js";
 import {FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage} from "./FileHandlers.js";
 import {files} from "./Files.js";
@@ -78,11 +78,10 @@ export const fileHandlers = new FileHandlers([{
 	icon: "open_in_browser",
 	supports: () => true,
 	open: (item, target) => {
-		if (item.blobId) {
-			viewFile(client.downloadUrl(item.blobId) + "&inline=1", item.name, item.mediaType);
-		} else if (target) {
-			// a file of the old files module has no blob
-			files.view(target.fileId, item.name);
+		// Always a tab of the browser, also for audio and video: the players are handlers of their own
+		const url = inlineUrl(item, target);
+		if (url) {
+			window.open(url, "_blank");
 		}
 	}
 }, {
