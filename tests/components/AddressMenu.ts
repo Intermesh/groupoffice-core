@@ -1,7 +1,7 @@
 import {expect} from "chai";
 import {describe} from "mocha";
 import {btn, Button} from "@intermesh/goui";
-import {addressLink, AddressMenu, addressMenuServices, sharedAddressMenu} from "../../script/components/AddressMenu.js";
+import {addressLink, AddressMenu, addressMenuServices, listenToMailtoLinks, sharedAddressMenu} from "../../script/components/AddressMenu.js";
 
 describe("AddressMenu", () => {
 	const saved = {...addressMenuServices};
@@ -110,15 +110,59 @@ describe("AddressMenu", () => {
 		menu.remove();
 	});
 
-	it("Opens the menu from a link with the name, and the address in the tooltip", () => {
-		available = false;
-		const link = addressLink({email: "piet@example.com", name: "Piet"}, {extraItems: () => [btn({text: "Extra"})]});
-		link.render(document.body);
-		expect(link.el.innerText).to.equal("Piet");
-		expect(link.el.title).to.equal("piet@example.com");
-		link.el.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
-		expect(texts(sharedAddressMenu())).to.deep.equal(["Compose", "Search through GroupOffice", "Extra"]);
-		sharedAddressMenu().close();
-		link.remove();
+	describe("mailto links", () => {
+		let stop: () => void;
+		beforeEach(() => {
+			available = false;
+			stop = listenToMailtoLinks();
+		});
+		afterEach(() => {
+			stop();
+			sharedAddressMenu().close();
+			document.body.innerHTML = "";
+		});
+
+		const link = (html: string) => {
+			document.body.innerHTML = html;
+			return document.body.querySelector("a")!;
+		};
+		const clickLink = (el: Element, init: MouseEventInit = {}) => {
+			const ev = new MouseEvent("click", {bubbles: true, cancelable: true, ...init});
+			el.dispatchEvent(ev);
+			return ev;
+		};
+
+		it("Opens the menu for every mailto link, with its name and the item to link the message to", () => {
+			const el = link('<a href="mailto:piet@example.com?subject=Hi" data-name="Piet" data-entity="Contact" data-entity-id="5">Piet</a>');
+			expect(clickLink(el).defaultPrevented).to.equal(true);
+			const menu = sharedAddressMenu();
+			expect(texts(menu)).to.deep.equal(["Compose", "Search through GroupOffice"]);
+			click(item(menu, "Compose"));
+			expect(calls).to.deep.equal([["compose", {entity: "Contact", entityId: "5", to: "piet@example.com", cc: "", bcc: "", subject: "Hi", body: "", name: "Piet"}]]);
+		});
+
+		it("Leaves other links, handled clicks and clicks with a modifier key alone", () => {
+			expect(clickLink(link('<a href="tel:+31123">Call</a>')).defaultPrevented).to.equal(false);
+			const mail = link('<a href="mailto:piet@example.com">Piet</a>');
+			expect(clickLink(mail, {ctrlKey: true}).defaultPrevented).to.equal(false);
+			expect(sharedAddressMenu().hidden, "not with a modifier key").to.equal(true);
+			// a handler before the listener: on the window, in the capture phase
+			window.addEventListener("click", e => e.preventDefault(), {capture: true, once: true});
+			clickLink(mail);
+			expect(sharedAddressMenu().hidden, "not for a handled click").to.equal(true);
+			clickLink(mail);
+			expect(sharedAddressMenu().hidden, "but for the next one").to.equal(false);
+		});
+
+		it("Gives a link of addressLink() its name, the address in the tooltip and its own items", () => {
+			const l = addressLink({email: "piet@example.com", name: "Piet"}, {extraItems: () => [btn({text: "Extra"})]});
+			l.render(document.body);
+			expect(l.el.innerText).to.equal("Piet");
+			expect(l.el.title).to.equal("piet@example.com");
+			expect(l.el.getAttribute("href")).to.equal("mailto:piet@example.com");
+			clickLink(l.el);
+			expect(texts(sharedAddressMenu())).to.deep.equal(["Compose", "Search through GroupOffice", "Extra"]);
+			l.remove();
+		});
 	});
 });

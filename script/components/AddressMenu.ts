@@ -1,5 +1,5 @@
 import {a, btn, Component, Config, createComponent, hr, Menu, t} from "@intermesh/goui";
-import type {MailtoFields} from "../util/Mailto.js";
+import {MailtoFields, parseMailto} from "../util/Mailto.js";
 
 /**
  * An e-mail address with the name that goes with it
@@ -185,15 +185,63 @@ function compose(address: MenuAddress, mailto?: Partial<MailtoFields>, composer?
 let shared: AddressMenu | undefined;
 
 /**
- * The menu that {@link addressLink} opens
+ * The menu that mailto links open
  */
 export function sharedAddressMenu(): AddressMenu {
 	return shared ??= new AddressMenu();
 }
 
+/** The module's own items of the links of {@link addressLink} */
+const linkItems = new WeakMap<Element, AddressMenu["extraItems"]>();
+
 /**
- * An e-mail address as a link that opens the {@link AddressMenu}. It shows the name, or the address when there's no
- * name, with the address in the tooltip.
+ * Open the {@link AddressMenu} for every mailto link on the page, so modules render plain mailto links
+ *
+ * A link may have:
+ * - data-name: the name of the address, for Compose and Create contact
+ * - data-entity and data-entity-id: the item that the message is linked to, like the contact the address belongs to
+ *
+ * A click that a handler took already (preventDefault()), or with a modifier key, is left alone. It listens in the
+ * capture phase, before the old e-mail module's listener of mailto links, which then sees the click is handled. Links
+ * in a frame, like a message, need a listener of their own, see showForAddress().
+ *
+ * @param doc The document of the page
+ * @return A function that stops listening
+ */
+export function listenToMailtoLinks(doc: Document = document): () => void {
+	const onClick = (e: MouseEvent) => {
+		if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+			return;
+		}
+		const link = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+		const href = link?.getAttribute("href") ?? "";
+		if (!link || !/^mailto:/i.test(href)) {
+			return;
+		}
+		// the user selected the text of the link
+		if ((doc.defaultView?.getSelection()?.toString() ?? "").length > 0) {
+			return;
+		}
+		const fields = parseMailto(href);
+		const email = fields?.to.split(",")[0].trim();
+		if (!fields || !email) {
+			return;
+		}
+		e.preventDefault();
+		const composer = link.dataset.entity && link.dataset.entityId
+			? {entity: link.dataset.entity, entityId: link.dataset.entityId}
+			: undefined;
+		const menu = sharedAddressMenu();
+		menu.extraItems = linkItems.get(link);
+		menu.showForAddress(e, {email, name: link.dataset.name || null}, fields, composer);
+	};
+	doc.addEventListener("click", onClick, {capture: true});
+	return () => doc.removeEventListener("click", onClick, {capture: true});
+}
+
+/**
+ * An e-mail address as a mailto link, which opens the {@link AddressMenu} (see {@link listenToMailtoLinks}). It shows
+ * the name, or the address when there's no name, with the address in the tooltip.
  *
  * @param address
  * @param config Like extraItems for the module's own items, which only this link gets
@@ -206,13 +254,13 @@ export function addressLink(address: MenuAddress, config?: {extraItems?: Address
 		title: address.email,
 		...rest
 	});
-	link.el.setAttribute("href", "mailto:" + address.email);
-	link.el.addEventListener("click", ev => {
-		ev.preventDefault();
-		const menu = sharedAddressMenu();
-		menu.extraItems = extraItems;
-		menu.showForAddress(ev, address);
-	});
+	link.el.setAttribute("href", "mailto:" + encodeURIComponent(address.email).replace(/%40/g, "@"));
+	if (address.name) {
+		link.el.dataset.name = address.name;
+	}
+	if (extraItems) {
+		linkItems.set(link.el, extraItems);
+	}
 	return link;
 }
 

@@ -24,6 +24,7 @@ import {
 import {entities} from "../Entities.js";
 import {onExtReady} from "../util/ExtReady.js";
 import {extjswrapper, ExtJSWrapper} from "../components/ExtJSWrapper.js";
+import {listenToMailtoLinks} from "../components/AddressMenu.js";
 import {MainSearchWindow} from "./MainSearchWindow.js";
 import {client} from "../jmap/index.js";
 import {Launcher} from "./Launcher.js";
@@ -392,6 +393,9 @@ class Main extends Component<MainPanelEventMap> {
 		this.setupRoutes();
 
 		this.preventFileDropNavigation();
+
+		// every mailto link opens the menu of the address
+		listenToMailtoLinks();
 
 		watchOnlineStatus();
 
