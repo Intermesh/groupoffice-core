@@ -321,6 +321,12 @@ h4.goui {
 		border-radius: util.dp(4);
 	}
 
+	// a small image keeps its size
+	> img {
+		width: auto;
+		max-width: 100%;
+	}
+
 	// the height of the controls, and their shape in most browsers
 	> audio {
 		height: util.dp(54);
