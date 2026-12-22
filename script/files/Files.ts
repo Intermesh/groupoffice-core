@@ -151,8 +151,16 @@ export interface FilesProvider {
 }
 
 import {viewFile} from "../components/MediaWindow.js";
-import {LegacyApi} from "../LegacyApi.js";
 import type {FileHandlerItem, FileHandlerTarget} from "./FileHandlers.js";
+
+/**
+ * The folder API of the old files module. It's imported when it's needed, because a normal import makes a loop: it
+ * uses the JMAP code, which uses the components, which use this file.
+ */
+async function folderApi() {
+	const {LegacyApi} = await import("../LegacyApi.js");
+	return new LegacyApi("files", "folder");
+}
 
 class Files {
 
@@ -174,7 +182,7 @@ class Files {
 		if (this.provider) {
 			return this.provider.getFolder(folderId);
 		}
-		const {data} = await new LegacyApi("files", "folder").post("load", {id: folderId});
+		const {data} = await (await folderApi()).post("load", {id: folderId});
 		return {id: parseInt(folderId + ""), path: data.path};
 	}
 
@@ -189,7 +197,7 @@ class Files {
 		if (this.provider) {
 			return this.provider.entityFolder(entity, entityId);
 		}
-		const result = await new LegacyApi("files", "folder").post("checkModelFolder", {
+		const result = await (await folderApi()).post("checkModelFolder", {
 			mustExist: true,
 			model: entity,
 			id: entityId
