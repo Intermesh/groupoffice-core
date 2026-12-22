@@ -23,5 +23,7 @@ export * from "./LegacyApi.js";
 export * from "./files/Files.js";
 export * from "./files/FileHandlers.js";
 export * from "./files/BuiltInFileHandlers.js";
+export * from "./files/FileOptions.js";
 export * from "./files/FileShare.js";
+export * from "./files/FileActions.js";
 export * from "./util/StreetAddress.js";
