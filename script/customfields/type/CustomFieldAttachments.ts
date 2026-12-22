@@ -1,21 +1,21 @@
 import {CustomFieldType} from "./CustomFieldType.js";
 import {
+	ArrayField,
+	arrayfield,
 	browser,
 	btn,
 	comp,
-	Component,
 	containerfield,
 	h4,
-	MapField,
-	mapfield,
-	Notifier,
 	t,
-	textfield
+	textfield,
+	Window
 } from "@intermesh/goui";
 import {CustomFieldDialog} from "../CustomFieldDialog.js";
 import {CustomFieldAttachmentsDialog} from "./CustomFieldAttachmentsDialog.js";
 import {CustomField, customFields} from "../CustomFields.js";
 import {client} from "../../jmap/index.js";
+import {MimeType} from "../../util/MimeType.js";
 
 export class CustomFieldAttachments extends CustomFieldType {
 	constructor() {
@@ -32,84 +32,99 @@ export class CustomFieldAttachments extends CustomFieldType {
 
 	createDetailField(field: CustomField) {
 		const config = this.getDetailFieldConfig(field);
-		return comp({},
 
-				h4(config.label),
-
-				mapfield({...config,
-
-				listeners: {
-					setvalue: ({target, newValue}) => {
-						target.hidden = !newValue || Object.keys(newValue).length == 0;
-					}
-				},
-
-				buildField: (v: any) => {
-
-					return containerfield({flex:'1 0 100%',cls: 'flow'},
-						btn({
-							icon: "description",
-							text: v.name,
-							flex:'1',
-							style:{textAlign:'left'},
-							handler() {
-								client.downloadBlobId(v.blobId, v.title).catch((error) => {
-									Notifier.error(error);
-								})
-							}
-						})
-					);
+		const list = arrayfield({
+			name: config.name,
+			// the heading shows the name
+			label: undefined,
+			cls: "",
+			listeners: {
+				setvalue: ({target, newValue}) => {
+					// hide the heading too, and tell the field set so it can hide when it's empty
+					target.hidden = wrap.hidden = !newValue || newValue.length == 0;
 				}
+			},
+			buildField: (v: any) => containerfield({cls: "hbox"},
+				this.createFileButton(v)
+			)
+		});
 
-			})
+		const wrap = comp({hidden: true},
+			h4(config.label),
+			list
 		);
+
+		return wrap;
 	}
 
 	createFormField(field: CustomField) {
 		const config = this.getFormFieldConfig(field);
-		const attsFld  = mapfield({...config,
 
-			buildField: (v: any) => {
-
-				return containerfield({flex:'1 0 100%',cls: 'flow'},
-					textfield({hidden:true,name:'name'}),
-					textfield({hidden:true,name:'blobId'}),
-					btn({
-						icon: "description",
-						text: v.name,
-						flex:'1',
-						style:{textAlign:'left'},
-						handler() {
-							client.downloadBlobId(v.blobId, v.title).catch((error) => {
-								Notifier.error(error);
-							})
-						}
-					}),
-
-					btn({icon: "delete", width:50, handler(btn) {btn.parent!.remove();}})
-				);
-			}
+		// The value is a list of {blobId, name, description}
+		const list = arrayfield({
+			...config,
+			// the heading shows the name
+			label: undefined,
+			cls: "",
+			buildField: (v: any) => containerfield({cls: "hbox"},
+				textfield({hidden: true, name: "name"}),
+				textfield({hidden: true, name: "blobId"}),
+				textfield({hidden: true, name: "description"}),
+				this.createFileButton(v),
+				btn({
+					icon: "delete",
+					title: t("Delete"),
+					handler(btn) {
+						btn.parent!.remove();
+					}
+				})
+			)
 		});
 
 		return comp({},
 			h4(config.label),
-			attsFld,
+			list,
 			btn({
-				icon:'attach_file',
+				icon: "attach_file",
 				text: t("Attach file"),
-				handler: _ => this.attachFile(attsFld) }
-			)
+				handler: () => this.attachFile(list)
+			})
 		)
 	}
 
-	private attachFile(attsFld: MapField) {
+	/**
+	 * The button of an attachment, which downloads it
+	 */
+	private createFileButton(v: { blobId: string, name: string, description?: string }) {
+		return btn({
+			cls: "customfield-attachment",
+			icon: MimeType.icon(v.name ?? ""),
+			text: v.description || v.name,
+			flex: 1,
+			handler() {
+				client.downloadBlobId(v.blobId, v.name).catch((error) => {
+					void Window.error(error);
+				})
+			}
+		});
+	}
+
+	private attachFile(list: ArrayField) {
 		browser.pickLocalFiles(true).then(files => {
-			attsFld.mask();
+			list.mask();
 			client.uploadMultiple(files).then(blobs => {
-				for(const r of blobs)
-					attsFld.add({blobId:r.id, name: r.name}, );
+				const attached = list.value.map(a => a.blobId);
+				for (const r of blobs) {
+					// the same file can't be attached twice
+					if (!attached.includes(r.id)) {
+						list.addValue({blobId: r.id, name: r.name, description: ""});
+						attached.push(r.id);
+					}
+				}
+			}).catch(e => {
+				void Window.error(e);
 			}).finally(() => {
-				attsFld.unmask();
+				list.unmask();
 			});
 		});
 	}
