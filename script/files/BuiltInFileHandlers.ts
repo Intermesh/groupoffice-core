@@ -124,3 +124,38 @@ fileHandlers.defaults = {
 		client.user.fileHandlers = defaults;
 	}
 };
+
+/**
+ * The content of an item as text, for handlers that read it in the browser, like those of vCard and iCalendar files
+ *
+ * @param item
+ * @param target The file of the old files module, which has no blob
+ * @throws When it can't be read
+ */
+export async function fileHandlerText(item: FileHandlerItem, target?: FileHandlerTarget): Promise<string> {
+	const response = item.blobId
+		? await fetch(await client.getBlobURL(item.blobId))
+		: target ? await fetch(files.inlineUrl(target.fileId), {credentials: "include"}) : undefined;
+
+	if (!response || !response.ok) {
+		throw t("The file could not be read");
+	}
+
+	return response.text();
+}
+
+/**
+ * The ID of a stored blob with the content of an item, for server methods that import a blob. An item that has none,
+ * like a file of the old files module or a file that a module provides by another kind of ID, is uploaded.
+ *
+ * @param item
+ * @param text The content, see {@link fileHandlerText}
+ * @param type The content type for the upload, like "text/calendar"
+ */
+export async function fileHandlerStoredBlobId(item: FileHandlerItem, text: string, type: string): Promise<string> {
+	if (item.blobId && /^[0-9a-f]{40}$/.test(item.blobId)) {
+		return item.blobId;
+	}
+
+	return (await client.upload(new File([text], item.name, {type}))).id;
+}
