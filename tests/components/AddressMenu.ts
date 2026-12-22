@@ -77,6 +77,14 @@ describe("AddressMenu", () => {
 		menu.remove();
 	});
 
+	it("Links the message to an item with the configuration of the composer", () => {
+		const menu = new AddressMenu();
+		menu.showForAddress({x: 0, y: 0}, {email: "a@example.com", name: "Anna"}, undefined, {entity: "Contact", entityId: "5"});
+		click(item(menu, "Compose"));
+		expect(calls).to.deep.equal([["compose", {entity: "Contact", entityId: "5", to: "a@example.com", name: "Anna"}]]);
+		menu.remove();
+	});
+
 	it("Has no address book items without the address book module, and no contacts without matches", async () => {
 		available = false;
 		const menu = new AddressMenu();

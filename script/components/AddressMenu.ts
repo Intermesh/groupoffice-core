@@ -95,15 +95,17 @@ export class AddressMenu extends Menu {
 	 * @param coords Where, like the click on the address
 	 * @param address
 	 * @param mailto The other fields of a mailto link, for writing the message
+	 * @param composer More configuration of go.showComposer() for Compose, like the entity and entityId of the item
+	 *   the message is linked to
 	 */
-	public showForAddress(coords: {x: number, y: number} | MouseEvent, address: MenuAddress, mailto?: Partial<MailtoFields>) {
+	public showForAddress(coords: {x: number, y: number} | MouseEvent, address: MenuAddress, mailto?: Partial<MailtoFields>, composer?: Record<string, unknown>) {
 		this.current = address;
 		this.items.clear();
 		this.items.add(
 			btn({
 				icon: "edit",
 				text: t("Compose"),
-				handler: () => compose(address, mailto)
+				handler: () => compose(address, mailto, composer)
 			}),
 			btn({
 				icon: "search",
@@ -176,8 +178,8 @@ function productName(): string {
 /**
  * Write to the address with the program that the user chose, see go.showComposer()
  */
-function compose(address: MenuAddress, mailto?: Partial<MailtoFields>) {
-	addressMenuServices.compose({...mailto, to: mailto?.to || address.email, name: address.name ?? undefined});
+function compose(address: MenuAddress, mailto?: Partial<MailtoFields>, composer?: Record<string, unknown>) {
+	addressMenuServices.compose({...composer, ...mailto, to: mailto?.to || address.email, name: address.name ?? undefined});
 }
 
 let shared: AddressMenu | undefined;
