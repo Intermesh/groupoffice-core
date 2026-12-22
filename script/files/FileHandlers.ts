@@ -125,6 +125,57 @@ export function isViewableImage(item: FileHandlerItem): boolean {
 }
 
 /**
+ * Count the items in the text of a vCard or iCalendar file, so a handler can open one item in its dialog and offer to
+ * import several.
+ *
+ * @param text The content of the file
+ * @param component "VCARD" for contacts, "VEVENT" for events or "VTODO" for tasks
+ * @return The number of items. Components with the same UID are one item, like an event with its changed occurrences.
+ */
+export function countVObjects(text: string, component: "VCARD" | "VEVENT" | "VTODO"): number {
+	// long lines are folded: the next line starts with a space or tab
+	const lines = text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/),
+		begin = "BEGIN:" + component, end = "END:" + component,
+		uids = new Set<string>();
+
+	let count = 0, depth = 0, inside = false, uid: string | undefined;
+
+	for (const raw of lines) {
+		const line = raw.trim(), upper = line.toUpperCase();
+		if (!inside) {
+			if (upper === begin) {
+				inside = true;
+				depth = 0;
+				uid = undefined;
+			}
+			continue;
+		}
+
+		if (upper.startsWith("BEGIN:")) {
+			// a component inside it, like the alarm of an event
+			depth++;
+		} else if (upper === end && depth === 0) {
+			inside = false;
+			if (uid === undefined) {
+				count++;
+			} else if (!uids.has(uid)) {
+				uids.add(uid);
+				count++;
+			}
+		} else if (upper.startsWith("END:")) {
+			depth--;
+		} else if (depth === 0) {
+			const m = /^UID(?:;[^:]*)?:(.*)$/i.exec(line);
+			if (m) {
+				uid = m[1].trim();
+			}
+		}
+	}
+
+	return count;
+}
+
+/**
  * The images to browse through when an image is opened: the item and its viewable siblings that have a blob, in the
  * order of the siblings. Only the item itself when it isn't among them.
  *

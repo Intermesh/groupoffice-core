@@ -1,7 +1,7 @@
 import {expect} from "chai";
 import {describe} from "mocha";
 import {Button, Menu} from "@intermesh/goui";
-import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage, viewableImages} from "../../script/files/FileHandlers.js";
+import {fileExtension, FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, countVObjects, isViewableImage, viewableImages} from "../../script/files/FileHandlers.js";
 
 const docx: FileHandlerItem = {name: "Report.DOCX", blobId: "abc"};
 const pdf: FileHandlerItem = {name: "report.pdf", blobId: "def", mediaType: "application/pdf"};
@@ -172,6 +172,39 @@ describe("FileHandlers", () => {
 		it("Refuses SVG, which the server only sends as a download", () => {
 			expect(isViewableImage({name: "logo.svg"})).to.be.false;
 			expect(isViewableImage({name: "logo", mediaType: "image/svg+xml"})).to.be.false;
+		});
+	});
+
+	describe("countVObjects", () => {
+		const card = (name: string, uid?: string) => "BEGIN:VCARD\r\nVERSION:3.0\r\n" + (uid ? "UID:" + uid + "\r\n" : "") + "FN:" + name + "\r\nEND:VCARD\r\n";
+		const event = (uid: string, extra = "") => "BEGIN:VEVENT\r\nUID:" + uid + "\r\nSUMMARY:Meeting\r\n" + extra + "END:VEVENT\r\n";
+		const calendar = (...events: string[]) => "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + events.join("") + "END:VCALENDAR\r\n";
+
+		it("Counts the cards of a vCard file, with or without UID", () => {
+			expect(countVObjects(card("John"), "VCARD")).to.equal(1);
+			expect(countVObjects(card("John") + card("Jane") + card("Joe", "u1"), "VCARD")).to.equal(3);
+			expect(countVObjects("", "VCARD")).to.equal(0);
+			expect(countVObjects("not a vcard", "VCARD")).to.equal(0);
+		});
+
+		it("Takes any line ending and case", () => {
+			expect(countVObjects("begin:vcard\nFN:John\nend:vcard\nBEGIN:VCARD\nFN:Jane\nEND:VCARD", "VCARD")).to.equal(2);
+		});
+
+		it("Counts an event with its changed occurrences as one", () => {
+			expect(countVObjects(calendar(event("a"), event("a", "RECURRENCE-ID:20270101T100000Z\r\n")), "VEVENT")).to.equal(1);
+			expect(countVObjects(calendar(event("a"), event("b")), "VEVENT")).to.equal(2);
+		});
+
+		it("Doesn't count the alarm or other components, nor a UID inside them", () => {
+			const alarm = "BEGIN:VALARM\r\nUID:alarm-1\r\nACTION:DISPLAY\r\nEND:VALARM\r\n";
+			const text = calendar("BEGIN:VTIMEZONE\r\nTZID:Europe/Amsterdam\r\nEND:VTIMEZONE\r\n", event("a", alarm), event("a", alarm));
+			expect(countVObjects(text, "VEVENT")).to.equal(1);
+			expect(countVObjects(text, "VTODO")).to.equal(0);
+		});
+
+		it("Reads a folded UID", () => {
+			expect(countVObjects(calendar(event("long-\r\n uid"), event("long-uid")), "VEVENT")).to.equal(1);
 		});
 	});
 
