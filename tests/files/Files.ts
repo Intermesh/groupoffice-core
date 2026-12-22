@@ -169,4 +169,23 @@ describe("Files facade", () => {
 			expect(await picked).to.be.undefined;
 		});
 	});
+
+	describe("view", () => {
+
+		it("Opens the file inline in a new tab", () => {
+			(globalThis as any).GO.url = (route: string, params: Record<string, any>) => route + "?" + JSON.stringify(params);
+			const open = window.open;
+			let url: any;
+			window.open = ((u: string) => {
+				url = u;
+				return null;
+			}) as any;
+			try {
+				files.view(7, "report.pdf");
+			} finally {
+				window.open = open;
+			}
+			expect(url).to.equal('files/file/download?{"id":7,"inline":true}');
+		});
+	});
 });

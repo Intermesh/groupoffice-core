@@ -26,6 +26,18 @@
 	}
 }
 
+// The name of an attachments custom field, in line with the icons of its files
+.customfield-attachments-label {
+	padding-left: util.dp(18);
+}
+
+// The button of a file in an attachments custom field: the name starts at the left, like a list
+.goui-button.customfield-attachment {
+	justify-content: flex-start;
+	text-align: left;
+	min-width: 0;
+}
+
 .customfield-suffix {
 	height: util.dp(46);
 	padding: util.dp(14);

@@ -26,6 +26,7 @@ import {client, jmapds} from "../jmap/index.js";
 import {AclLevel} from "../auth/index.js";
 import {modules} from "../Modules.js";
 import {files} from "../files/Files.js";
+import {fileHandlers} from "../files/BuiltInFileHandlers.js";
 
 interface FileRecord {
 	id: number,
@@ -100,6 +101,7 @@ export class FilesDetailPanel extends Component {
 	private readonly emptyCmp: Component;
 	private readonly browseBtn: Button;
 	private readonly uploadBtn: Button;
+	private openWithBtn?: Button;
 
 	/**
 	 * Number of files shown
@@ -193,6 +195,7 @@ export class FilesDetailPanel extends Component {
 								beforeshow: ({target}) => {
 									const record = this.table.store.get(parseInt(target.dataSet.rowIndex))!;
 									target.findChild("download")!.hidden = record.extension == "folder";
+									target.findChild("openwith")!.hidden = record.extension == "folder";
 									target.findChild("delete")!.disabled = !this.mayWrite();
 								}
 							}
@@ -203,6 +206,22 @@ export class FilesDetailPanel extends Component {
 							handler: (b) => {
 								this.open(this.recordOfMenu(b));
 							}
+						}),
+						this.openWithBtn = btn({
+							itemId: "openwith",
+							text: t("Open with"),
+							icon: "open_in_new",
+							menu: fileHandlers.openWithMenu(
+								() => {
+									const record = this.openWithRecord();
+									return record && {name: record.name};
+								},
+								() => {
+									// the server checks the permission again
+									const record = this.openWithRecord();
+									return record && {fileId: record.id, name: record.name, mayWrite: this.mayWrite()};
+								}
+							)
 						}),
 						btn({
 							itemId: "download",
@@ -237,6 +256,15 @@ export class FilesDetailPanel extends Component {
 				}
 			}
 		});
+	}
+
+	/**
+	 * The record of the row that the "Open with" menu is shown for. Undefined while the table is created: the menu is
+	 * filled once before there's a row.
+	 */
+	private openWithRecord(): FileRecord | undefined {
+		const rowIndex = this.openWithBtn?.parent?.dataSet.rowIndex;
+		return rowIndex === undefined ? undefined : this.table?.store.get(parseInt(rowIndex));
 	}
 
 	private recordOfMenu(b: Button): FileRecord {

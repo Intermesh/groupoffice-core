@@ -18,7 +18,6 @@ import {
 	Window
 } from "@intermesh/goui";
 import {client} from "../jmap/index.js";
-import {FieldSetDialog} from "./FieldSetDialog.js";
 import {ExportDialog} from "./ExportDialog.js";
 import {customFields, fieldSetDS} from "./CustomFields.js";
 import {fieldDS} from "./index.js";
@@ -170,7 +169,7 @@ export class CustomFieldEntityPanel extends Component {
 					icon: "add",
 					text: t("Add field set"),
 					handler: () => {
-						const fieldSetDlg = new FieldSetDialog();
+						const fieldSetDlg = customFields.createFieldSetDialog(entityName);
 
 						fieldSetDlg.form.value = {
 							entity: entityName
@@ -190,7 +189,7 @@ export class CustomFieldEntityPanel extends Component {
 
 	private edit(record:StoreEntity) {
 		if (record.isFieldSet) {
-			const dlg = new FieldSetDialog();
+			const dlg = customFields.createFieldSetDialog(this.entityName);
 
 			void dlg.load(record.fieldSetId!);
 			dlg.show();

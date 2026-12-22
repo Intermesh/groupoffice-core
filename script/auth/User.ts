@@ -17,6 +17,11 @@ export interface User extends AclOwnerEntity {
 	 * "Paper" or "Compact"
 	 */
 	theme?: string,
+	/**
+	 * The program that the user opens files with by default, per file extension in lower case. Null without any.
+	 * See fileHandlers.defaults.
+	 */
+	fileHandlers?: Record<string, { handlerId: string }> | null,
 	// user can be extended dynamically by modules
 	[key:string]: any
 }
