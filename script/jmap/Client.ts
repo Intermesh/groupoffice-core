@@ -139,6 +139,21 @@ export interface Capabilities {
 	settings: any
 }
 
+export interface UploadOptions {
+	/**
+	 * Show no notifications, for an upload of many files that shows its own progress
+	 */
+	silent?: boolean,
+	/**
+	 * Called with the number of bytes of the file that are uploaded
+	 */
+	onProgress?: (loaded: number) => void,
+	/**
+	 * Aborts the upload, which rejects with an "AbortError"
+	 */
+	signal?: AbortSignal
+}
+
 export class Client extends Observable<ClientEventMap> {
 	private _lastCallCounter = 0;
 
@@ -606,12 +621,22 @@ export class Client extends Observable<ClientEventMap> {
 	 * XMLHttpRequest because Progress not possible ATM with fetch()
 	 * @param file
 	 */
-	public upload(file: File): Promise<UploadResponse> {
+	public upload(file: File, options: UploadOptions = {}): Promise<UploadResponse> {
+		const notify = (msg: INotification) => {
+			if (!options.silent) {
+				Notifier.notify(msg);
+			}
+		};
 		return new Promise((resolve, reject) => {
+			if (options.signal?.aborted) {
+				reject(new DOMException("Upload aborted", "AbortError"));
+				return;
+			}
 			const maxFileSize = this.session?.capabilities['urn:ietf:params:jmap:core'].maxSizeUpload;
 			if(maxFileSize && file.size > maxFileSize) {
-				reject(new Error("Max size is too large"));
-				Notifier.notify({category:"status",variant:'error', title:file.name, text: t('File size exceeds the maximum of {max}.').replace('{max}', Format.fileSize(maxFileSize))})
+				const text = t('File size exceeds the maximum of {max}.').replace('{max}', Format.fileSize(maxFileSize));
+				reject(new Error(options.silent ? text : "Max size is too large"));
+				notify({category:"status",variant:'error', title:file.name, text})
 				return;
 			}
 
@@ -632,7 +657,10 @@ export class Client extends Observable<ClientEventMap> {
 				xhr.abort();
 				Notifier.notify({category:"status",variant:'info', text: 'Upload aborted'});
 			};
+			const abort = () => xhr.abort();
+			options.signal?.addEventListener("abort", abort);
 			xhr.upload.onprogress = e => {
+				options.onProgress?.(Math.min(e.loaded, file.size));
 				if (e.lengthComputable) {
 					notification.onProcessed?.(e.loaded, e.total);
 					console.log(e.loaded, e.total);
@@ -641,6 +669,7 @@ export class Client extends Observable<ClientEventMap> {
 			// When the request is done, closing the notification must not abort it. Progress events don't always reach the
 			// total, for example for small files, so report the end to remove the progress notification.
 			const finish = () => {
+				options.signal?.removeEventListener("abort", abort);
 				notification.onClose = undefined;
 				notification.onProcessed?.(file.size, file.size);
 			};
@@ -653,24 +682,24 @@ export class Client extends Observable<ClientEventMap> {
 				}
 				if (xhr.status > 201) {
 					const text = xhr.statusText || 'Upload failed';
-					Notifier.notify({category:"status",variant:'error', text})
+					notify({category:"status",variant:'error', text})
 					reject(text);
 					return;
 				}
 				try {
-					Notifier.notify({category:"status",variant:'success', text: 'Upload success'});
+					notify({category:"status",variant:'success', text: 'Upload success'});
 					resolve(Object.assign(JSON.parse(xhr.responseText), {file: file}))
 				}
 				catch (err) {
-					Notifier.notify({category:"status",variant:'warning', text: 'Invalid upload response'})
+					notify({category:"status",variant:'warning', text: 'Invalid upload response'})
 					reject(err);
 				}
 			};
 			xhr.onerror = () => {
-				Notifier.notify({category:"status",variant:'error', text: 'Upload network error'})
+				notify({category:"status",variant:'error', text: 'Upload network error'})
 				reject('Network error')
 			};
-			Notifier.notify(notification);
+			notify(notification);
 			xhr.send(file);
 		});
 	}
