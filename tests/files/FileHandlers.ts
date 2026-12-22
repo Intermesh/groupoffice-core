@@ -45,6 +45,29 @@ describe("FileHandlers", () => {
 			expect(handlers.supporting({name: "unknown", blobId: "x"}).map(h => h.id)).to.deep.equal(["browser", "download"]);
 		});
 
+		it("Opens in the browser when the handlers of modules say they aren't the default", () => {
+			handlers.register(handler("desktop", ["pdf"], {isDefault: () => false}));
+			expect(handlers.defaultFor(pdf).id).to.equal("browser");
+		});
+
+		it("Lists a handler that needs a file only for an item with a target", () => {
+			handlers.register(handler("desktop", [], {supports: (_item, target) => !!target, isDefault: () => true}));
+			const target = {fileId: 1, name: docx.name, mayWrite: true};
+
+			expect(handlers.supporting(docx).map(h => h.id)).to.deep.equal(["browser", "download"]);
+			expect(handlers.defaultFor(docx).id).to.equal("browser");
+			expect(handlers.supporting(docx, target).map(h => h.id)).to.deep.equal(["desktop", "browser", "download"]);
+			expect(handlers.defaultFor(docx, target).id).to.equal("desktop");
+
+			// also when the user chose it
+			handlers.defaults = {get: () => "desktop"};
+			expect(handlers.defaultFor(docx).id).to.equal("browser");
+
+			const ids = (m: Menu) => m.items.getArray().map(i => i.itemId);
+			expect(ids(handlers.openWithMenu(docx))).not.to.include("desktop");
+			expect(ids(handlers.openWithMenu(docx, target))).to.include("desktop");
+		});
+
 		it("Lists only the handlers that support the item, modules first", () => {
 			handlers.register(handler("office", ["docx"]));
 			handlers.register(handler("pdfeditor", ["pdf"]));

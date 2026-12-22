@@ -60,8 +60,12 @@ export interface FileHandler {
 	icon: MaterialIcon,
 	/**
 	 * Whether the handler can open the item
+	 *
+	 * @param item
+	 * @param target The file that changes are saved to. Not given for an item that isn't a file of the files module, like
+	 * 	an attachment, so a program that only works with files can leave it out.
 	 */
-	supports: (item: FileHandlerItem) => boolean,
+	supports: (item: FileHandlerItem, target?: FileHandlerTarget) => boolean,
 	/**
 	 * Whether the handler is preferred for the item when the user has no default for its extension. For example, an
 	 * editor for the documents it can edit.
@@ -251,21 +255,22 @@ export class FileHandlers {
 	/**
 	 * The handlers that can open the item: those of the modules in the order they registered, then the built-in ones.
 	 */
-	public supporting(item: FileHandlerItem): FileHandler[] {
-		return this.all().filter(h => h.supports(item));
+	public supporting(item: FileHandlerItem, target?: FileHandlerTarget): FileHandler[] {
+		return this.all().filter(h => h.supports(item, target));
 	}
 
 	/**
 	 * The handler that opens the item when the user doesn't choose one: the user's default for the extension, else the
-	 * first handler that says it's the default, else the first that supports the item.
+	 * first handler that says it's the default, else the first that supports the item and doesn't say that it isn't.
 	 */
-	public defaultFor(item: FileHandlerItem): FileHandler {
-		const supporting = this.supporting(item);
+	public defaultFor(item: FileHandlerItem, target?: FileHandlerTarget): FileHandler {
+		const supporting = this.supporting(item, target);
 
 		const id = this.defaults?.get(fileExtension(item.name));
 
 		return (id !== undefined ? supporting.find(h => h.id === id) : undefined)
 			?? supporting.find(h => h.isDefault?.(item))
+			?? supporting.find(h => !h.isDefault)
 			?? supporting[0];
 	}
 
@@ -276,7 +281,7 @@ export class FileHandlers {
 	 * @param target The file that changes are saved to. The item opens read-only when not given.
 	 */
 	public openWith(item: FileHandlerItem, target?: FileHandlerTarget): Promise<void> {
-		return this.open(this.defaultFor(item), item, target);
+		return this.open(this.defaultFor(item, target), item, target);
 	}
 
 	/**
@@ -316,7 +321,7 @@ export class FileHandlers {
 				return;
 			}
 
-			m.items.add(...this.supporting(i).map(handler => btn({
+			m.items.add(...this.supporting(i, tg).map(handler => btn({
 				itemId: handler.id,
 				text: handler.name,
 				icon: handler.icon,
@@ -325,7 +330,7 @@ export class FileHandlers {
 				}
 			})));
 
-			const defaultMenu = this.defaultMenu(i);
+			const defaultMenu = this.defaultMenu(i, tg);
 			if (defaultMenu) {
 				m.items.add(hr(), btn({
 					itemId: "default",
@@ -358,14 +363,14 @@ export class FileHandlers {
 	 *
 	 * @return Undefined when defaults can't be saved, or the item has no extension
 	 */
-	private defaultMenu(item: FileHandlerItem): Menu | undefined {
+	private defaultMenu(item: FileHandlerItem, target?: FileHandlerTarget): Menu | undefined {
 		const extension = fileExtension(item.name),
 			defaults = this.defaults;
 		if (!defaults?.set || !extension) {
 			return undefined;
 		}
 
-		const supporting = this.supporting(item),
+		const supporting = this.supporting(item, target),
 			// a default that can't open the item isn't used, see defaultFor()
 			current = supporting.find(h => h.id === defaults.get(extension))?.id;
 
