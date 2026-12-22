@@ -3,7 +3,7 @@ import {client} from "../jmap/index.js";
 import {userDS} from "../auth/index.js";
 import {mediaKind, viewMedia} from "../components/MediaWindow.js";
 import {viewImages} from "../components/ImageWindow.js";
-import {FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage} from "./FileHandlers.js";
+import {FileHandler, FileHandlerItem, FileHandlers, FileHandlerTarget, isViewableImage, viewableImages} from "./FileHandlers.js";
 import {files} from "./Files.js";
 
 /**
@@ -62,9 +62,14 @@ export const fileHandlers = new FileHandlers([{
 	supports: isViewableImage,
 	isDefault: () => true,
 	open: (item, target) => {
-		const url = inlineUrl(item, target);
-		if (url) {
-			viewImages([{url, name: item.name, download: () => void download(item, target)}]);
+		// with the other images it's shown with, like those of a message. Only the item itself has the target.
+		const {images, index} = viewableImages(item);
+		const viewed = images.map(image => {
+			const t = image === images[index] ? target : undefined;
+			return {url: inlineUrl(image, t) ?? "", name: image.name, download: () => void download(image, t)};
+		});
+		if (viewed[index].url) {
+			viewImages(viewed, index);
 		}
 	}
 },
