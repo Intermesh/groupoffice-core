@@ -1,4 +1,4 @@
-import {BaseEntity, btn, Button, Config, createComponent, menu, root, t, Window} from "@intermesh/goui";
+import {BaseEntity, btn, Button, Component, Config, createComponent, menu, root, t, Window} from "@intermesh/goui";
 import {DetailPanel} from "../DetailPanel.js";
 import {entities, LinkConfig} from "../../Entities";
 import {FormWindow} from "../FormWindow";
@@ -6,10 +6,46 @@ import {SelectSearchPanel} from "./SelectSearchPanel";
 import {SelectSearchWindow} from "./SelectSearchWindow";
 import {linkDS} from "../../model/Link";
 
+/**
+ * Makes items for the menu of an {@link AddButton}. Empty for example without access to the module.
+ */
+export type AddButtonItemFactory = (button: AddButton) => Component[];
+
+/**
+ * Button in the toolbar of a {@link DetailPanel} to link an existing item or to create a new linked item
+ *
+ * Modules add items to its menu with {@link AddButton.addMenuItems}, like the document templates module.
+ */
 export class AddButton extends Button {
-	private entityName?: string;
-	private entity?: BaseEntity;
-	private detailPanel!: DetailPanel;
+
+	private static itemFactories: AddButtonItemFactory[] = [];
+
+	/**
+	 * Add items to the end of the menu of every button made after this
+	 *
+	 * The handlers can use {@link entityName}, {@link entity} and {@link detailPanel} of the button.
+	 *
+	 * @param factory Called for each button
+	 */
+	public static addMenuItems(factory: AddButtonItemFactory) {
+		this.itemFactories.push(factory);
+	}
+
+	/**
+	 * The name of the entity that is shown, like "Note"
+	 */
+	public entityName?: string;
+
+	/**
+	 * The item that is shown
+	 */
+	public entity?: BaseEntity;
+
+	/**
+	 * The panel the button is in
+	 */
+	public detailPanel!: DetailPanel;
+
 	constructor() {
 		super();
 
@@ -42,6 +78,8 @@ export class AddButton extends Button {
 	}
 
 	private buildMenu() {
+		const moduleItems = AddButton.itemFactories.flatMap(factory => factory(this));
+
 		return menu({},
 			btn({
 				text: t("Existing item"),
@@ -74,7 +112,8 @@ export class AddButton extends Button {
 				}
 			}),
 			"-",
-			...this.buildModuleMenuItem()
+			...this.buildModuleMenuItem(),
+			...(moduleItems.length ? ["-" as const, ...moduleItems] : [])
 			)
 	}
 
