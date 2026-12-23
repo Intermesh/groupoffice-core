@@ -87,6 +87,7 @@ export class FilesDetailPanel extends Component {
 	private readonly emptyCmp: Component;
 	private readonly browseBtn: Button;
 	private readonly uploadBtn: Button;
+	private readonly documentBtn: Button;
 	private openWithBtn?: Button;
 
 	/**
@@ -120,6 +121,14 @@ export class FilesDetailPanel extends Component {
 					handler: async () => {
 						const files = await browser.pickLocalFiles(true);
 						void this.upload(files);
+					}
+				}),
+				this.documentBtn = btn({
+					text: t("Document from template"),
+					icon: "description",
+					hidden: true,
+					handler: () => {
+						void this.newDocument();
 					}
 				})
 			)
@@ -300,7 +309,9 @@ export class FilesDetailPanel extends Component {
 	public onLoad(entity: BaseEntity) {
 		this.entity = entity;
 
-		this.uploadBtn.disabled = !this.mayWrite();
+		this.uploadBtn.disabled = this.documentBtn.disabled = !this.mayWrite();
+		// only the new files module makes documents
+		this.documentBtn.hidden = !files.provider;
 
 		void this.load(this.entity.files_folder_id ?? this.entity.filesFolderId);
 	}
@@ -382,6 +393,26 @@ export class FilesDetailPanel extends Component {
 			// reload when the file browser closes, the folder might have been created or changed
 			const folderId = await browseEntityFolder(this.entityName, this.entity.id);
 			void this.load(folderId);
+		} catch (e) {
+			void Window.error(e);
+		}
+	}
+
+	/**
+	 * Make a document from a template in the folder of the entity
+	 */
+	private async newDocument() {
+		const entity = this.entity;
+		if (!entity) {
+			return;
+		}
+		try {
+			const folderId = await checkEntityFolder(this.entityName, entity.id);
+			await files.newDocument(this.entityName, entity.id);
+			// another entity can be loaded by now
+			if (this.entity?.id === entity.id) {
+				void this.load(folderId);
+			}
 		} catch (e) {
 			void Window.error(e);
 		}
