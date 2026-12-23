@@ -178,6 +178,32 @@ describe("FileHandlers", () => {
 			m.fire("beforeshow", {});
 			expect(m.items.getArray().map(i => i.itemId)).to.deep.equal(["browser", "download"]);
 		});
+
+		it("Waits for a target that the server makes, and ignores the one of an earlier row", async () => {
+			const ids = () => m.items.getArray().map(i => i.itemId),
+				resolvers: ((target: FileHandlerTarget) => void)[] = [];
+			let item: FileHandlerItem | undefined;
+			const m = handlers.openWithMenu(() => item, () => new Promise<FileHandlerTarget>(resolve => resolvers.push(resolve)));
+			expect(resolvers.length).to.equal(0);
+
+			item = pdf;
+			m.fire("beforeshow", {});
+			item = docx;
+			m.fire("beforeshow", {});
+			expect(ids()).to.deep.equal(["loading"]);
+
+			resolvers[0]({fileId: 1, name: "report.pdf", mayWrite: true});
+			await new Promise(resolve => setTimeout(resolve));
+			expect(ids()).to.deep.equal(["loading"]);
+
+			const target = {fileId: 2, name: "Report.DOCX", mayWrite: true};
+			resolvers[1](target);
+			await new Promise(resolve => setTimeout(resolve));
+			expect(ids()).to.deep.equal(["browser", "download"]);
+			const b = m.findChild("browser") as Button;
+			b.handler!(b, new MouseEvent("click"));
+			expect(opened).to.deep.equal([{id: "browser", item: docx, target}]);
+		});
 	});
 
 	describe("isViewableImage", () => {

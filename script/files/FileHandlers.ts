@@ -301,9 +301,12 @@ export class FileHandlers {
 	 * ```
 	 *
 	 * @param item The item, or a function that returns the item when the menu shows. The menu is empty without an item.
-	 * @param target The file that changes are saved to, or a function that returns it. The item opens read-only when not given.
+	 * @param target The file that changes are saved to, or a function that returns it. The item opens read-only when not
+	 * given. The function may return a promise, when the server has to make the file first. The menu shows that it's
+	 * loading until then, so that a click on a program opens it directly: browsers block a window that opens later.
 	 */
-	public openWithMenu(item: FileHandlerItem | (() => FileHandlerItem | undefined), target?: FileHandlerTarget | (() => FileHandlerTarget | undefined)): Menu {
+	public openWithMenu(item: FileHandlerItem | (() => FileHandlerItem | undefined), target?: FileHandlerTarget | (() => FileHandlerTarget | undefined | Promise<FileHandlerTarget | undefined>)): Menu {
+		let filling = 0;
 		const m = menu({
 			listeners: {
 				beforeshow: () => {
@@ -313,14 +316,39 @@ export class FileHandlers {
 		});
 
 		const fill = () => {
+			const current = ++filling;
 			m.items.clear();
 
-			const i = typeof item == "function" ? item() : item,
-				tg = typeof target == "function" ? target() : target;
+			const i = typeof item == "function" ? item() : item;
 			if (!i) {
 				return;
 			}
 
+			const tg = typeof target == "function" ? target() : target;
+			if (!(tg instanceof Promise)) {
+				addItems(i, tg);
+				return;
+			}
+
+			m.items.add(btn({itemId: "loading", text: t("Loading..."), disabled: true}));
+			tg.then(loaded => {
+				// the menu may show for another row already
+				if (current === filling) {
+					m.items.clear();
+					addItems(i, loaded);
+					if (!m.hidden) {
+						m.align();
+					}
+				}
+			}).catch(e => {
+				if (current === filling) {
+					m.hide();
+					void Window.error(e);
+				}
+			});
+		};
+
+		const addItems = (i: FileHandlerItem, tg?: FileHandlerTarget) => {
 			m.items.add(...this.supporting(i, tg).map(handler => btn({
 				itemId: handler.id,
 				text: handler.name,
