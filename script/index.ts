@@ -28,4 +28,5 @@ export * from "./files/BuiltInFilePreviews.js";
 export * from "./files/FileOptions.js";
 export * from "./files/FileShare.js";
 export * from "./files/FileActions.js";
+export * from "./files/FileTemplates.js";
 export * from "./util/StreetAddress.js";

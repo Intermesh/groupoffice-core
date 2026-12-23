@@ -5,6 +5,7 @@ import {FormWindow} from "../FormWindow";
 import {SelectSearchPanel} from "./SelectSearchPanel";
 import {SelectSearchWindow} from "./SelectSearchWindow";
 import {linkDS} from "../../model/Link";
+import {files} from "../../files/Files.js";
 
 export class AddButton extends Button {
 	private entityName?: string;
@@ -42,7 +43,22 @@ export class AddButton extends Button {
 	}
 
 	private buildMenu() {
-		return menu({},
+		const documentButton = btn({
+			text: t("Document from template"),
+			icon: "description",
+			hidden: true,
+			handler: () => {
+				void files.newDocument(this.entityName!, this.entity!.id).then(() => this.detailPanel.reload());
+			}
+		});
+		return menu({
+				listeners: {
+					beforeshow: () => {
+						// only an item with a folder has the property
+						documentButton.hidden = !files.canFillDocuments() || !this.entity || !("filesFolderId" in this.entity);
+					}
+				}
+			},
 			btn({
 				text: t("Existing item"),
 				icon: "search",
@@ -73,6 +89,7 @@ export class AddButton extends Button {
 					})
 				}
 			}),
+			documentButton,
 			"-",
 			...this.buildModuleMenuItem()
 			)

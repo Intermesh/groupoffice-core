@@ -147,11 +147,14 @@ export interface FilesProvider {
 	pickFolder(config: PickFolderConfig): Promise<PickedFolder | undefined>,
 	saveAs(config: SaveAsConfig, save: (result: SaveAsResult) => void): void,
 	getFolder(folderId: number | string): Promise<PickedFolder>,
-	entityFolder(entity: string, entityId: number | string): Promise<PickedFolder>
+	entityFolder(entity: string, entityId: number | string): Promise<PickedFolder>,
+	/** Let the user make a document from a template. Resolves when it's saved, or when the user cancels. */
+	newDocument(source: DocumentSource): Promise<void>
 }
 
 import {viewFile} from "../components/MediaWindow.js";
 import type {FileHandlerItem, FileHandlerTarget} from "./FileHandlers.js";
+import {type DocumentSource, fileTemplates} from "./FileTemplates.js";
 
 /**
  * The folder API of the old files module. It's imported when it's needed, because a normal import makes a loop: it
@@ -203,6 +206,25 @@ class Files {
 			id: entityId
 		});
 		return {id: parseInt(result.files_folder_id), path: result.path};
+	}
+
+	/**
+	 * Whether the user can make a document from a template that's filled in with an item, see {@link newDocument}. The
+	 * business module documenttemplates does that.
+	 */
+	public canFillDocuments(): boolean {
+		return !!this.provider && !!fileTemplates.filler;
+	}
+
+	/**
+	 * Let the user make a document from a template, filled in with an item and saved in its folder
+	 *
+	 * @param entity The name of the entity, like "Contact"
+	 * @param entityId
+	 * @return Resolves when the document is saved, or when the user cancels
+	 */
+	public newDocument(entity: string, entityId: number | string): Promise<void> {
+		return this.provider ? this.provider.newDocument({entity, entityId: entityId + ""}) : Promise.resolve();
 	}
 
 	/**
