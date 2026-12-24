@@ -8,3 +8,4 @@ export * from './ExportDialog.js';
 export * from './CustomFieldEntityPanel.js';
 export * from './EntityDialog.js';
 export * from './CustomFieldDetailFieldset.js';
+export * from './FieldSetFilter.js';
