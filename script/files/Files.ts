@@ -59,7 +59,11 @@ export interface PickFilesConfig {
 	/**
 	 * Comma separated file extensions, like "jpg,png"
 	 */
-	extensions?: string
+	extensions?: string,
+	/**
+	 * Pick more than one file. True when not given.
+	 */
+	multiSelect?: boolean
 }
 
 export interface PickFolderConfig {
