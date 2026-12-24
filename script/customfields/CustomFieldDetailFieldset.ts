@@ -44,6 +44,9 @@ export class CustomFieldDetailFieldset extends Component {
 		} else{
 			this.addInColumns(formFields);
 		}
+
+		// the fields only tell when they change: when all of them start and stay empty there's nothing to show
+		this.hidden = !this.hasVisibleFields();
 	}
 
 
