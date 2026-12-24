@@ -440,7 +440,29 @@ export class HtmlCustomField extends AbstractCustomField {
 	}
 
 	public createFormField() {
-		return htmlfield(this.getFormFieldConfig());
+		const cfg = this.getFormFieldConfig();
+		cfg.value = HtmlCustomField.sanitize(cfg.value);
+		cfg.listeners = {
+			...cfg.listeners,
+			// The editor shows the value as HTML in the page, so event handlers in it would run
+			beforesetvalue: (ev: {value: any}) => {
+				ev.value = HtmlCustomField.sanitize(ev.value);
+			}
+		};
+		return htmlfield(cfg);
+	}
+
+	/**
+	 * Remove scripts from a value to edit.
+	 *
+	 * The value is saved again, also when only another field of the field set was changed. So keep what is harmless but
+	 * removed by default: the target of links, links like file: and a <style> at the start. javascript: and data: links
+	 * are still removed.
+	 */
+	private static sanitize(v: any) {
+		return typeof v === "string"
+			? DOMPurify.sanitize(v, {ADD_ATTR: ["target"], ALLOW_UNKNOWN_PROTOCOLS: true, FORCE_BODY: true})
+			: v;
 	}
 
 	createDetailField() {
